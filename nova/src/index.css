@@ -1,19 +1,93 @@
 @import "tailwindcss";
 
+/* Class-based dark mode: `dark:` utilities follow <html data-theme="dark">, not the OS. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Semantic palette. Light is the default; dark overrides the same variables. */
+:root {
+  --canvas: #fafaf9;
+  --surface: #ffffff;
+  --surface-2: #f5f5f4;
+  --line: #e7e5e4;
+  --line-soft: #f0efee;
+  --fg: #1c1917;
+  --fg-muted: #78716c;
+  --fg-subtle: #a8a29e;
+  --accent: #831843;
+  --accent-hover: #6b133c;
+  --accent-fg: #831843;
+  --accent-soft: #fdf2f6;
+  --ok: #047857;
+  --ok-soft: #ecfdf5;
+  --warn: #b45309;
+  --warn-soft: #fffbeb;
+  --danger: #be123c;
+  --danger-soft: #fff1f2;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --canvas: #141017;
+  --surface: #1a1419;
+  --surface-2: rgba(255, 255, 255, 0.04);
+  --line: rgba(255, 255, 255, 0.08);
+  --line-soft: rgba(255, 255, 255, 0.05);
+  --fg: #ffffff;
+  --fg-muted: rgba(255, 255, 255, 0.5);
+  --fg-subtle: rgba(255, 255, 255, 0.3);
+  --accent: #831843;
+  --accent-hover: #9d1d52;
+  --accent-fg: #be185d;
+  --accent-soft: rgba(190, 24, 93, 0.14);
+  --ok: #34d399;
+  --ok-soft: rgba(52, 211, 153, 0.12);
+  --warn: #fbbf24;
+  --warn-soft: rgba(251, 191, 36, 0.12);
+  --danger: #fb7185;
+  --danger-soft: rgba(251, 113, 133, 0.12);
+  color-scheme: dark;
+}
+
+/* Expose the palette as Tailwind utilities: bg-canvas, text-fg-muted, border-line, ... */
+@theme inline {
+  --font-sans: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
   }
 
   body {
-    font-family: 'DM Sans', sans-serif;
+    font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    background-color: #141017;
+    background-color: var(--canvas);
+    color: var(--fg);
   }
 
   h1, h2, h3, h4 {
-    font-family: 'Bricolage Grotesque', sans-serif;
+    font-family: var(--font-display);
   }
 
   * {
@@ -23,7 +97,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid #831843;
+    outline: 2px solid var(--accent-fg);
     outline-offset: 2px;
     border-radius: 4px;
   }

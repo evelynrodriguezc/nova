@@ -1,4 +1,3 @@
-import { useTheme } from './ThemeContext'
 import Navbar from './components/layout/Navbar'
 import Footer from './components/layout/Footer'
 import Hero from './components/sections/Hero'
@@ -10,10 +9,8 @@ import TeamActivity from './components/sections/TeamActivity'
 import CtaBanner from './components/sections/CtaBanner'
 
 export default function App() {
-  const { isDark } = useTheme()
-
   return (
-    <div className={`min-h-screen transition-colors duration-300 ${isDark ? 'bg-[#141017]' : 'bg-stone-50'}`}>
+    <div className="min-h-screen bg-canvas text-fg transition-colors duration-300">
       <Navbar />
       <main>
         <Hero />

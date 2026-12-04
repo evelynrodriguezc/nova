@@ -1,11 +1,10 @@
 export default function Badge({ children, variant = 'default', className = '' }) {
   const variants = {
-    default: 'bg-stone-100 text-stone-600',
-    orange: 'bg-orange-50 text-orange-700',
-    green: 'bg-emerald-50 text-emerald-700',
-    amber: 'bg-amber-50 text-amber-700',
-    rose: 'bg-rose-50 text-rose-700',
-    blue: 'bg-rose-50 text-[#831843]',
+    default: 'bg-surface-2 text-fg-muted',
+    accent: 'bg-accent-soft text-accent-fg',
+    green: 'bg-ok-soft text-ok',
+    amber: 'bg-warn-soft text-warn',
+    rose: 'bg-danger-soft text-danger',
   }
 
   return (
