@@ -34,7 +34,7 @@ export default function Hero() {
                 </svg>
               </Button>
             </a>
-            <span className="font-mono text-[12px] text-fg-subtle">no account · no server · data stays in this tab</span>
+            <span className="font-mono text-[12px] text-fg-subtle">no account needed</span>
           </div>
         </div>
 
