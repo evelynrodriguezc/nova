@@ -1,0 +1,162 @@
+import { HOUR, DAY } from '../lib/format.js'
+
+/**
+ * Deterministic demo workspace. Timestamps are relative to `now` so the data
+ * reads as recent on first load and ages honestly afterwards.
+ *
+ * Two problems are planted on purpose so the insight rules have something to
+ * find immediately: a design review stalled for 4 days on an overloaded
+ * reviewer, three batchable writing tasks, a migration task due tomorrow, and
+ * a noisy automation.
+ */
+export const SEED_VERSION = 1
+
+export function createSeed(now = Date.now()) {
+  const ago = (hours) => new Date(now - hours * HOUR).toISOString()
+  const daysAgo = (d) => ago(d * 24)
+  const inDays = (d) => new Date(now + d * DAY).toISOString()
+
+  const members = [
+    { id: 'sarah', name: 'Sarah Kim', initials: 'SK', role: 'Product Lead', tone: 'accent', status: 'online' },
+    { id: 'marcus', name: 'Marcus Reid', initials: 'MR', role: 'Design Lead', tone: 'neutral', status: 'online' },
+    { id: 'priya', name: 'Priya Shetty', initials: 'PS', role: 'Engineering', tone: 'ok', status: 'online' },
+    { id: 'tom', name: 'Tom Liu', initials: 'TL', role: 'Marketing', tone: 'warn', status: 'away' },
+    { id: 'ana', name: 'Ana Costa', initials: 'AC', role: 'Engineering', tone: 'danger', status: 'offline' },
+  ]
+
+  const projects = [
+    { id: 'aurora', name: 'Aurora Rebrand', tone: 'accent', createdAt: daysAgo(30) },
+    { id: 'notion', name: 'Confluence → Notion', tone: 'warn', createdAt: daysAgo(21) },
+    { id: 'ratelimit', name: 'API Rate Limiting', tone: 'ok', createdAt: daysAgo(14) },
+    { id: 'deck', name: 'Q1 Investor Deck', tone: 'accent', createdAt: daysAgo(40) },
+  ]
+
+  // [project, title, assignee, status, points, tags, dueInDays, completedDaysAgo | updatedDaysAgo]
+  const rows = [
+    // Aurora Rebrand — 78% done, one stalled review on Marcus
+    ['aurora', 'Audit current brand usage', 'marcus', 'done', 3, ['design'], null, 12],
+    ['aurora', 'Define new color system', 'marcus', 'done', 5, ['design'], null, 10],
+    ['aurora', 'Typography exploration', 'marcus', 'done', 3, ['design'], null, 9],
+    ['aurora', 'Logo refinement round 2', 'marcus', 'done', 5, ['design'], null, 6],
+    ['aurora', 'Marketing site hero concepts', 'marcus', 'done', 5, ['design'], null, 5],
+    ['aurora', 'Pricing page copy audit', 'sarah', 'done', 2, ['writing'], null, 0.05],
+    ['aurora', 'Component library tokens', 'priya', 'done', 8, ['code'], null, 3],
+    ['aurora', 'Design review: dashboard screens', 'marcus', 'review', 3, ['design'], 3, 4],
+    ['aurora', 'Email template refresh', 'marcus', 'in-progress', 3, ['design'], 5, 1],
+    // Confluence → Notion — 52%, migration due tomorrow
+    ['notion', 'Inventory Confluence spaces', 'tom', 'done', 2, ['ops'], null, 15],
+    ['notion', 'Map page hierarchy', 'tom', 'done', 3, ['ops'], null, 4],
+    ['notion', 'Export engineering wiki', 'priya', 'done', 5, ['ops', 'code'], null, 6],
+    ['notion', 'Migrate engineering wiki', 'priya', 'in-progress', 8, ['ops', 'code'], 1, 0.5],
+    ['notion', 'Migrate design docs', 'marcus', 'todo', 5, ['ops'], 6, 2],
+    ['notion', 'Redirect old links', 'ana', 'todo', 3, ['code'], 8, 3],
+    // API Rate Limiting — 34%
+    ['ratelimit', 'Spike: token bucket vs sliding window', 'ana', 'done', 3, ['code'], null, 5],
+    ['ratelimit', 'Rate limit middleware', 'ana', 'done', 8, ['code'], null, 0.2],
+    ['ratelimit', 'Per-tenant quota config', 'ana', 'in-progress', 5, ['code'], 4, 0.2],
+    ['ratelimit', 'Dashboard: usage graphs', 'priya', 'todo', 5, ['code'], 9, 4],
+    ['ratelimit', 'Alerting on 429 spikes', 'priya', 'todo', 3, ['code', 'ops'], 10, 4],
+    ['ratelimit', 'Rate limiting docs', 'tom', 'todo', 2, ['writing'], 12, 4],
+    // Q1 Investor Deck — done
+    ['deck', 'Narrative outline', 'sarah', 'done', 3, ['writing'], null, 20],
+    ['deck', 'Metrics appendix', 'sarah', 'done', 5, ['writing'], null, 17],
+    ['deck', 'Design pass', 'marcus', 'done', 5, ['design'], null, 15],
+    ['deck', 'Board feedback round', 'sarah', 'done', 2, ['writing'], null, 13],
+    // Writing tasks ready to batch (planted)
+    ['aurora', 'Q2 brief', 'sarah', 'todo', 3, ['writing'], 4, 1],
+    ['aurora', 'Release notes 2.4', 'sarah', 'todo', 2, ['writing'], 3, 1],
+    ['notion', 'Team update: migration status', 'sarah', 'todo', 1, ['writing'], 2.5, 1],
+    // Extra Marcus load (planted overload)
+    ['aurora', 'Icon set v2', 'marcus', 'todo', 5, ['design'], 7, 2],
+    ['aurora', 'Illustration style guide', 'marcus', 'todo', 3, ['design'], 9, 2],
+    ['notion', 'Notion template designs', 'marcus', 'todo', 3, ['design'], 11, 3],
+  ]
+
+  const tasks = rows.map(([projectId, title, assigneeId, status, points, tags, dueInDays, age], i) => ({
+    id: `t${i + 1}`,
+    projectId,
+    title,
+    assigneeId,
+    status,
+    points,
+    tags,
+    dueAt: dueInDays == null ? null : inDays(dueInDays),
+    updatedAt: daysAgo(age),
+    completedAt: status === 'done' ? daysAgo(age) : null,
+    createdAt: daysAgo(age + 2),
+    flagged: false,
+  }))
+
+  const runsEvery = (hoursApart, count, startHoursAgo) =>
+    Array.from({ length: count }, (_, i) => ago(startHoursAgo + i * hoursApart))
+
+  const workflows = [
+    {
+      id: 'sprint-summary',
+      name: 'Sprint Summary',
+      desc: 'Auto-generate sprint summaries and send to Slack every Friday at 5pm.',
+      steps: [
+        { label: 'Schedule', tone: 'neutral' },
+        { label: 'Generate summary', tone: 'accent' },
+        { label: 'Post to #dev-team', tone: 'ok' },
+      ],
+      active: true,
+      minutesPerRun: 25,
+      runs: runsEvery(24 * 7, 12, 30),
+    },
+    {
+      id: 'task-triage',
+      name: 'Task Triage',
+      desc: 'When a high-priority issue is created in Linear, assign it and notify the team lead.',
+      steps: [
+        { label: 'Issue created', tone: 'warn' },
+        { label: 'AI classify', tone: 'neutral' },
+        { label: 'Assign + notify', tone: 'accent' },
+      ],
+      active: true,
+      minutesPerRun: 6,
+      // planted: noisy — 9 runs in the last day
+      runs: [...runsEvery(2.5, 9, 1), ...runsEvery(18, 40, 30)],
+    },
+    {
+      id: 'meeting-prep',
+      name: 'Meeting Prep',
+      desc: 'Before every meeting, compile relevant docs, action items, and attendee context.',
+      steps: [
+        { label: 'Calendar event', tone: 'danger' },
+        { label: 'Gather context', tone: 'neutral' },
+        { label: 'Create brief', tone: 'accent' },
+      ],
+      active: false,
+      minutesPerRun: 15,
+      runs: runsEvery(30, 7, 24 * 9),
+    },
+  ]
+
+  // Hand-written feed events. Task completions are added below from the task list.
+  const events = [
+    { id: 'e-pr', at: ago(0.3), actorId: 'priya', type: 'code', action: 'merged', target: 'feat/new-onboarding into main' },
+    { id: 'e-comment', at: ago(0.4), actorId: 'marcus', type: 'comment', action: 'commented on', target: 'Design system v3 spec' },
+    { id: 'e-ai-assign', at: ago(0.6), actorId: 'nova', type: 'ai', action: 'auto-assigned', target: 'Critical bug #1204 to Priya S.' },
+    { id: 'e-wf', at: ago(2), actorId: 'tom', type: 'workflow', action: 'created workflow', target: 'Weekly Digest Automation' },
+    { id: 'e-sprint', at: ago(3), actorId: 'sarah', type: 'project', action: 'kicked off', target: 'Sprint 12 — Engineering' },
+    { id: 'e-ai-handoff', at: ago(4), actorId: 'nova', type: 'ai', action: 'resolved', target: '3 stalled handoffs across Engineering' },
+    { id: 'e-ship', at: ago(5), actorId: 'ana', type: 'code', action: 'shipped', target: 'rate limit middleware to staging' },
+  ]
+
+  for (const t of tasks) {
+    if (t.status === 'done') {
+      events.push({ id: `e-${t.id}`, at: t.completedAt, actorId: t.assigneeId, type: 'task', action: 'completed', target: t.title })
+    }
+  }
+
+  return {
+    seededAt: new Date(now).toISOString(),
+    members,
+    projects,
+    tasks,
+    workflows,
+    events,
+    insights: { dismissed: {}, applied: [] },
+  }
+}

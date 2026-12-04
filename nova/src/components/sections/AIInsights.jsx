@@ -1,78 +1,40 @@
 import { useState, useEffect, useRef } from 'react'
-import { useInView } from '../../lib/useInView'
+import Panel, { PanelHeader } from '../ui/Panel'
+import SectionHeader from '../ui/SectionHeader'
+import Star from '../ui/Star'
+import { useWorkspace } from '../../store/useWorkspace'
+import { weeklySummary, dailySeries } from '../../store/selectors'
+import { formatDateRange } from '../../lib/format'
+import { RULES } from '../../insights/rules'
 
-const INSIGHTS = [
-  {
-    category: 'Focus',
-    tone: 'text-accent-fg',
-    dot: 'bg-accent-fg',
-    title: 'Three writing tasks ready to batch',
-    description:
-      'The Q2 brief, release notes, and team update share enough context to draft in one session. Switching between them individually costs roughly 40 extra minutes.',
-    confidence: 94,
-    action: 'Open batch view',
-  },
-  {
-    category: 'Schedule',
-    tone: 'text-warn',
-    dot: 'bg-warn',
-    title: 'Thursday has six meetings back to back',
-    description:
-      'Two are marked optional and overlap a deep-work block. Moving the 2pm sync to Friday opens a 3-hour window before the sprint review.',
-    confidence: 88,
-    action: 'Review schedule',
-  },
-  {
-    category: 'Handoff',
-    tone: 'text-fg-muted',
-    dot: 'bg-fg-subtle',
-    title: 'Design review on Aurora has stalled',
-    description:
-      "No activity for 3 days. The assigned reviewer has 12 open items ahead of it. Nudging now or reassigning prevents a slip on Friday's deadline.",
-    confidence: 68,
-    action: 'View handoff',
-  },
-]
-
-const TREND_DATA = [4, 7, 5, 9, 12, 10, 14]
-const TREND_DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
-
-function TrendLine({ data, width = 188, height = 58, started = false }) {
+function TrendLine({ data, width = 320, height = 120 }) {
   const lineRef = useRef(null)
   const [pathLength, setPathLength] = useState(0)
+  const [drawn, setDrawn] = useState(false)
 
-  const W = width
-  const H = height
-  const max = Math.max(...data)
-  const min = Math.min(...data)
-  const range = max - min === 0 ? 1 : max - min
-  const padY = 5
-
+  const max = Math.max(1, ...data)
+  const padY = 6
   const pts = data.map((v, i) => [
-    (i / (data.length - 1)) * W,
-    H - padY - ((v - min) / range) * (H - padY * 2),
+    (i / (data.length - 1)) * width,
+    height - padY - (v / max) * (height - padY * 2),
   ])
-
   const line = pts.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ')
-  const area = `${line} L${W} ${H} L0 ${H}Z`
+  const area = `${line} L${width} ${height} L0 ${height}Z`
   const [lastX, lastY] = pts[pts.length - 1]
 
   useEffect(() => {
-    // Measured once from the DOM so the draw-in animation knows the full length.
     const el = lineRef.current
     if (!el) return
-    const frame = requestAnimationFrame(() => setPathLength(el.getTotalLength()))
+    const frame = requestAnimationFrame(() => {
+      setPathLength(el.getTotalLength())
+      requestAnimationFrame(() => setDrawn(true))
+    })
     return () => cancelAnimationFrame(frame)
-  }, [])
+  }, [line])
 
   return (
-    <svg width="100%" viewBox={`0 0 ${W} ${H}`} fill="none" style={{ display: 'block' }} aria-hidden="true">
-      <path
-        d={area}
-        fill="var(--accent-fg)"
-        fillOpacity="0.14"
-        style={{ opacity: started ? 1 : 0, transition: 'opacity 1.8s ease 0.6s' }}
-      />
+    <svg width="100%" viewBox={`0 0 ${width} ${height}`} fill="none" style={{ display: 'block' }} aria-hidden="true">
+      <path d={area} fill="var(--accent-fg)" fillOpacity="0.12" />
       <path
         ref={lineRef}
         d={line}
@@ -81,142 +43,88 @@ function TrendLine({ data, width = 188, height = 58, started = false }) {
         strokeLinecap="round"
         strokeLinejoin="round"
         strokeDasharray={pathLength || undefined}
-        strokeDashoffset={started ? 0 : pathLength}
-        style={{ transition: 'stroke-dashoffset 2.2s cubic-bezier(0.4,0,0.2,1) 0.2s' }}
+        strokeDashoffset={drawn ? 0 : pathLength}
+        style={{ transition: 'stroke-dashoffset 1.6s cubic-bezier(0.4,0,0.2,1)' }}
       />
-      <circle
-        cx={lastX.toFixed(1)}
-        cy={lastY.toFixed(1)}
-        r="2.5"
-        fill="var(--accent-fg)"
-        fillOpacity="0.9"
-        style={{ opacity: started ? 1 : 0, transition: 'opacity 0.4s ease 2.2s' }}
-      />
+      <circle cx={lastX.toFixed(1)} cy={lastY.toFixed(1)} r="2.5" fill="var(--accent-fg)" />
     </svg>
   )
 }
 
-function ConfidenceDots({ value }) {
-  const filled = value >= 90 ? 5 : value >= 80 ? 4 : 3
-  return (
-    <div className="flex items-center gap-1" aria-label={`${value}% confidence`}>
-      {Array.from({ length: 5 }).map((_, i) => (
-        <div key={i} className={`w-1 h-1 rounded-full ${i < filled ? 'bg-fg-muted' : 'bg-line'}`} />
-      ))}
-      <span className="text-[11px] text-fg-subtle ml-1 tabular-nums">{value}%</span>
-    </div>
-  )
-}
-
 export default function AIInsights() {
-  const [sectionRef, animStarted] = useInView({ rootMargin: '0px 0px -160px 0px', delay: 300 })
+  const { state, now, insights } = useWorkspace()
+  const w = weeklySummary(state, now)
+  const completed = state.tasks.filter(t => t.status === 'done').map(t => t.completedAt)
+  const series = dailySeries(completed, now, 7, { cumulative: true })
+  const days = Array.from({ length: 7 }, (_, i) => new Date(now - (6 - i) * 86_400_000).toLocaleDateString('en-US', { weekday: 'narrow' }))
+  const firedByRule = Object.fromEntries(RULES.map(r => [r.id, insights.filter(i => i.rule === r.id).length]))
+
+  const sign = w.change >= 0 ? '+' : ''
 
   return (
-    <section ref={sectionRef} className="relative py-6 px-5 sm:px-6 overflow-hidden">
-      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-        <div className="w-[700px] h-[500px] rounded-full bg-accent-fg/6 blur-[140px]" />
-      </div>
+    <section id="signals" className="py-16 sm:py-20 px-5 sm:px-6 border-b border-line">
+      <div className="max-w-6xl mx-auto">
+        <SectionHeader
+          index="02"
+          label="Signals"
+          title="How Nova decides"
+          lede="No model. Five deterministic rules run over the workspace in your browser, each with the evidence it fired on. Honest, testable, and explainable on every card."
+          meta={`${insights.length} firing now`}
+        />
 
-      <div className="max-w-7xl mx-auto relative">
-        <div className="bg-surface border border-line rounded-3xl p-5 sm:p-8 lg:p-12 shadow-xl shadow-black/5 dark:shadow-none transition-colors duration-300">
-
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-5 sm:mb-8">
-            <div>
-              <p className="text-xs font-semibold text-accent-fg uppercase tracking-widest mb-2">AI Insights</p>
-              <h2 className="text-3xl font-bold text-fg tracking-tight">Flag what's at risk before it slips</h2>
-              <p className="text-fg-muted mt-2 max-w-md text-[15px] leading-relaxed">
-                Patterns in your team's work surface as clear suggestions — before things fall through the cracks.
+        <div className="grid lg:grid-cols-[1fr_1fr] gap-4">
+          <Panel>
+            <PanelHeader>
+              <span className="inline-flex items-center gap-2 text-sm font-medium text-fg">
+                <Star size={12} className="text-accent-fg" /> Weekly summary
+              </span>
+              <span className="font-mono text-[11px] text-fg-subtle">{formatDateRange(w.from, w.to)}</span>
+            </PanelHeader>
+            <div className="px-4 sm:px-5 py-5">
+              <p className="font-display text-[20px] sm:text-[22px] font-semibold leading-snug text-fg max-w-md">
+                {w.doneThisWeek} {w.doneThisWeek === 1 ? 'task' : 'tasks'} closed this week, {sign}{w.change}% on last week.
+                {w.topProject ? ` ${w.topProject.name} moved the most.` : ''}
               </p>
-            </div>
-            <button className="text-sm font-medium text-fg-subtle hover:text-fg transition-colors self-start md:self-end whitespace-nowrap">
-              View all insights →
-            </button>
-          </div>
-
-          <div className="rounded-2xl bg-surface-2 border border-line-soft p-4 sm:p-7 mb-4 sm:mb-5">
-            <div className="flex flex-col lg:flex-row lg:items-start gap-10">
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-4">
-                  <span className="text-[11px] font-medium text-fg-subtle uppercase tracking-widest">Weekly summary</span>
-                  <span className="text-fg-subtle">·</span>
-                  <span className="text-[11px] text-fg-subtle">Jan 13 – 20</span>
+              <p className="text-[13px] text-fg-muted leading-relaxed mt-3 max-w-md">
+                {w.activeWorkflows} active {w.activeWorkflows === 1 ? 'automation' : 'automations'} ran {w.runsThisWeek} times and gave back {w.hoursThisWeek.toFixed(1)}h.
+                {' '}{w.applied === 0 ? 'No suggestions applied yet — the brief above has some.' : `${w.applied} ${w.applied === 1 ? 'suggestion' : 'suggestions'} applied so far.`}
+              </p>
+              <div className="mt-6">
+                <p className="font-mono text-[10px] text-fg-subtle mb-2">completed · cumulative · 7 days</p>
+                <TrendLine data={series} />
+                <div className="flex justify-between mt-1.5 font-mono text-[10px] text-fg-subtle">
+                  {days.map((d, i) => <span key={i}>{d}</span>)}
                 </div>
+              </div>
+            </div>
+          </Panel>
 
-                <h3 className="text-xl font-semibold text-fg leading-snug mb-3 max-w-lg">
-                  Engineering is tracking two days ahead of schedule on Sprint 12
-                </h3>
-
-                <p className="text-sm text-fg-muted leading-relaxed max-w-lg mb-7">
-                  Marketing backlog reached capacity on Thursday — redistributing 3 tasks to the design queue would
-                  prevent a Friday bottleneck. Two automations triggered 47 notifications this week; consolidating
-                  them could reduce noise by around 60%.
-                </p>
-
-                <div className="flex flex-wrap gap-x-8 gap-y-4">
-                  {[['14', 'Suggestions this week'], ['−42%', 'Noise reduction'], ['+18%', 'Output vs last week']].map(([val, lbl]) => (
-                    <div key={lbl}>
-                      <div className="text-[22px] font-bold text-fg tabular-nums leading-none">{val}</div>
-                      <div className="text-[11px] text-fg-subtle mt-1">{lbl}</div>
+          <Panel className="overflow-hidden">
+            <PanelHeader>
+              <span className="text-sm font-medium text-fg">Rules</span>
+              <span className="font-mono text-[11px] text-fg-subtle">src/insights/rules.js</span>
+            </PanelHeader>
+            <ul className="divide-y divide-line-soft">
+              {RULES.map((r, i) => {
+                const n = firedByRule[r.id]
+                return (
+                  <li key={r.id} className="flex items-start gap-4 px-4 sm:px-5 py-3.5">
+                    <span className="font-mono text-[11px] text-fg-subtle pt-0.5 w-5">0{i + 1}</span>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-fg">{r.name}</p>
+                      <p className="text-[13px] text-fg-muted mt-0.5">{r.description}</p>
                     </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="hidden lg:flex flex-col gap-3 lg:self-center lg:w-2/5 min-w-0">
-                <span className="text-[10px] font-medium text-fg-subtle uppercase tracking-widest">Team output · 7 days</span>
-                <div className="w-full">
-                  <TrendLine data={TREND_DATA} width={320} height={150} started={animStarted} />
-                </div>
-                <div className="flex items-center justify-between w-full">
-                  {TREND_DAYS.map((d, i) => (
-                    <span key={i} className="text-[9px] text-fg-subtle w-4 text-center">{d}</span>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="hidden md:grid grid-cols-3 gap-4">
-            {INSIGHTS.map((insight, i) => (
-              <div
-                key={insight.title}
-                style={{
-                  opacity: animStarted ? 1 : 0,
-                  transform: animStarted ? 'none' : 'translateY(6px)',
-                  transition: `opacity 500ms ease ${500 + i * 100}ms, transform 500ms ease ${500 + i * 100}ms, border-color 200ms ease`,
-                }}
-                className="bg-surface-2 rounded-xl border border-line-soft p-5 flex flex-col hover:border-accent-fg/30"
-              >
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center gap-1.5">
-                    <div className={`w-1.5 h-1.5 rounded-full ${insight.dot} shrink-0`} />
-                    <span className={`text-[11px] font-semibold uppercase tracking-wide ${insight.tone}`}>
-                      {insight.category}
+                    <span className={`font-mono text-[11px] tabular-nums pt-0.5 ${n > 0 ? 'text-accent-fg' : 'text-fg-subtle'}`}>
+                      {n > 0 ? `${n} firing` : 'quiet'}
                     </span>
-                  </div>
-                  <ConfidenceDots value={insight.confidence} />
-                </div>
-
-                <h3 className="text-[15px] font-semibold text-fg leading-snug mb-2.5">
-                  {insight.title}
-                </h3>
-
-                <p className="text-[13px] text-fg-muted leading-relaxed flex-1 mb-5">
-                  {insight.description}
-                </p>
-
-                <div className="flex items-center justify-between pt-4 border-t border-line-soft">
-                  <button className="text-sm font-medium text-accent-fg hover:text-accent-hover transition-colors">
-                    {insight.action}
-                  </button>
-                  <button className="text-sm text-fg-subtle hover:text-fg-muted transition-colors">
-                    Skip
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-
+                  </li>
+                )
+              })}
+            </ul>
+            <div className="px-4 sm:px-5 py-2.5 border-t border-line-soft font-mono text-[10px] text-fg-subtle">
+              confidence = rule weight × evidence strength · dismissed signals stay quiet for 7 days
+            </div>
+          </Panel>
         </div>
       </div>
     </section>

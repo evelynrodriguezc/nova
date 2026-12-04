@@ -1,0 +1,150 @@
+import { DAY, formatPercentChange } from '../lib/format.js'
+
+const ts = (iso) => new Date(iso).getTime()
+
+export function memberById(state, id) {
+  if (id === 'nova') return { id: 'nova', name: 'Nova AI', initials: 'AI', tone: 'nova' }
+  if (id === 'you') return { id: 'you', name: 'You', initials: 'YO', tone: 'accent' }
+  return state.members.find(m => m.id === id) ?? { id, name: id, initials: '?', tone: 'neutral' }
+}
+
+export function openTasks(state) {
+  return state.tasks.filter(t => t.status !== 'done')
+}
+
+export function projectProgress(state, projectId) {
+  const tasks = state.tasks.filter(t => t.projectId === projectId)
+  if (tasks.length === 0) return 0
+  const done = tasks.filter(t => t.status === 'done').length
+  return Math.round((done / tasks.length) * 100)
+}
+
+/** 'done' | 'at-risk' | 'on-track' derived from tasks, not stored. */
+export function projectStatus(state, projectId, now) {
+  const tasks = state.tasks.filter(t => t.projectId === projectId)
+  if (tasks.length > 0 && tasks.every(t => t.status === 'done')) return 'done'
+  const soon = now + 2 * DAY
+  const atRisk = tasks.some(t => t.status !== 'done' && (t.flagged || (t.dueAt && ts(t.dueAt) < soon)))
+  return atRisk ? 'at-risk' : 'on-track'
+}
+
+export function projectsWithProgress(state, now) {
+  return state.projects.map(p => ({
+    ...p,
+    progress: projectProgress(state, p.id),
+    status: projectStatus(state, p.id, now),
+    openCount: state.tasks.filter(t => t.projectId === p.id && t.status !== 'done').length,
+  }))
+}
+
+/** Count per day for the last `days` days (oldest first), cumulative when asked. */
+export function dailySeries(timestamps, now, days = 7, { cumulative = false } = {}) {
+  const buckets = Array(days).fill(0)
+  for (const iso of timestamps) {
+    const age = Math.max(0, (now - ts(iso)) / DAY)
+    if (age >= days) continue
+    buckets[days - 1 - Math.floor(age)] += 1
+  }
+  if (!cumulative) return buckets
+  let run = 0
+  return buckets.map(v => (run += v))
+}
+
+function inWindow(iso, now, fromDaysAgo, toDaysAgo = 0) {
+  const t = ts(iso)
+  // No upper bound for the current window: `now` is sampled once a minute, so
+  // an event created a second ago can sit slightly "in the future".
+  const upper = toDaysAgo === 0 ? Infinity : now - toDaysAgo * DAY
+  return t <= upper && t > now - fromDaysAgo * DAY
+}
+
+export function stats(state, now) {
+  const done = state.tasks.filter(t => t.status === 'done')
+  const doneThisWeek = done.filter(t => inWindow(t.completedAt, now, 7))
+  const doneLastWeek = done.filter(t => inWindow(t.completedAt, now, 14, 7))
+
+  const points = (list) => list.reduce((s, t) => s + t.points, 0)
+
+  const runs = state.workflows.flatMap(w => w.runs.map(r => ({ at: r, minutes: w.minutesPerRun })))
+  const hours = (list) => list.reduce((s, r) => s + r.minutes, 0) / 60
+  const runsThisWeek = runs.filter(r => inWindow(r.at, now, 7))
+  const runsLastWeek = runs.filter(r => inWindow(r.at, now, 14, 7))
+
+  const applied = state.insights.applied
+  const appliedThisWeek = applied.filter(a => inWindow(a.at, now, 7))
+  const appliedLastWeek = applied.filter(a => inWindow(a.at, now, 14, 7))
+
+  return {
+    tasksCompleted: {
+      value: done.length,
+      change: formatPercentChange(doneThisWeek.length, doneLastWeek.length),
+      period: 'this week',
+      spark: dailySeries(done.map(t => t.completedAt), now, 7, { cumulative: true }),
+    },
+    velocity: {
+      value: points(doneThisWeek),
+      change: formatPercentChange(points(doneThisWeek), points(doneLastWeek)),
+      period: 'vs last week',
+      spark: dailySeries(done.map(t => t.completedAt), now, 7, { cumulative: true }),
+    },
+    suggestionsApplied: {
+      value: applied.length,
+      change: formatPercentChange(appliedThisWeek.length, appliedLastWeek.length),
+      period: 'this week',
+      spark: dailySeries(applied.map(a => a.at), now, 7, { cumulative: true }),
+    },
+    hoursSaved: {
+      value: hours(runs),
+      thisWeek: hours(runsThisWeek),
+      change: formatPercentChange(hours(runsThisWeek), hours(runsLastWeek)),
+      period: 'this week',
+      spark: dailySeries(runs.map(r => r.at), now, 7, { cumulative: true }),
+    },
+    activeWorkflows: state.workflows.filter(w => w.active).length,
+  }
+}
+
+export function workflowStats(workflow, now) {
+  const runsThisWeek = workflow.runs.filter(r => inWindow(r, now, 7)).length
+  const runsLastDay = workflow.runs.filter(r => inWindow(r, now, 1)).length
+  return {
+    runs: workflow.runs.length,
+    runsThisWeek,
+    runsLastDay,
+    hoursSaved: (workflow.runs.length * workflow.minutesPerRun) / 60,
+  }
+}
+
+/** Plain-language summary of the week, derived from the same data as everything else. */
+export function weeklySummary(state, now) {
+  const s = stats(state, now)
+  const done = state.tasks.filter(t => t.status === 'done' && inWindow(t.completedAt, now, 7))
+  const byProject = {}
+  for (const t of done) byProject[t.projectId] = (byProject[t.projectId] ?? 0) + 1
+  const topId = Object.entries(byProject).sort((a, b) => b[1] - a[1])[0]?.[0]
+  const top = state.projects.find(p => p.id === topId)
+  const runsThisWeek = state.workflows.reduce((n, w) => n + w.runs.filter(r => inWindow(r, now, 7)).length, 0)
+  return {
+    doneThisWeek: done.length,
+    change: s.tasksCompleted.change,
+    topProject: top ? { ...top, count: byProject[topId] } : null,
+    runsThisWeek,
+    hoursThisWeek: s.hoursSaved.thisWeek,
+    applied: s.suggestionsApplied.value,
+    activeWorkflows: s.activeWorkflows,
+    from: new Date(now - 7 * DAY).toISOString(),
+    to: new Date(now).toISOString(),
+  }
+}
+
+export function recentEvents(state, limit) {
+  const sorted = [...state.events].sort((a, b) => ts(b.at) - ts(a.at))
+  return limit ? sorted.slice(0, limit) : sorted
+}
+
+export function memberLoad(state) {
+  const open = openTasks(state)
+  return state.members
+    .map(m => ({ member: m, open: open.filter(t => t.assigneeId === m.id) }))
+    .sort((a, b) => b.open.length - a.open.length)
+}

@@ -1,52 +1,40 @@
 import Button from '../ui/Button'
-import { useInView } from '../../lib/useInView'
-import { useCountUp } from '../../lib/useCountUp'
+import Star from '../ui/Star'
+import { REPO_URL } from '../layout/Navbar'
+import { useWorkspace } from '../../store/useWorkspace'
+import { useToast } from '../ui/toast/useToast'
+import { weeklySummary } from '../../store/selectors'
 
 export default function CtaBanner() {
-  const [sectionRef, animStarted] = useInView({ rootMargin: '0px 0px -220px 0px', delay: 250 })
-  const count = useCountUp(12.4, animStarted, { duration: 900, decimals: 1, from: 0 })
+  const { state, dispatch, now } = useWorkspace()
+  const toast = useToast()
+  const w = weeklySummary(state, now)
 
   return (
-    <section ref={sectionRef} className="relative overflow-hidden px-5 sm:px-6 py-20 sm:py-32 bg-canvas transition-colors duration-300">
-      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-        <div className="w-[600px] h-[400px] rounded-full blur-[120px] bg-accent-fg/8 dark:bg-accent-fg/12" />
-      </div>
-
-      <div className="max-w-3xl mx-auto relative text-center">
-        <p className="text-xs font-semibold uppercase tracking-widest mb-8 text-fg-muted">
-          Get started today
-        </p>
-
-        <div className="mb-4">
-          <span className="font-display text-[80px] sm:text-[110px] font-bold leading-none tabular-nums text-accent-fg">
-            {count.toFixed(1)}h
-          </span>
+    <section className="px-5 sm:px-6 py-20 sm:py-28">
+      <div className="max-w-6xl mx-auto grid lg:grid-cols-[1fr_auto] gap-10 items-end">
+        <div>
+          <p className="inline-flex items-center gap-2 font-mono text-[11px] text-fg-subtle mb-5">
+            <Star size={11} className="text-accent-fg" /> this week, in this tab
+          </p>
+          <p className="font-display text-[72px] sm:text-[110px] font-semibold leading-[0.9] tracking-[-0.03em] tabular-nums text-accent-fg">
+            {w.hoursThisWeek.toFixed(1)}h
+          </p>
+          <p className="font-display text-[22px] sm:text-[28px] font-semibold tracking-tight text-fg mt-4 max-w-lg leading-snug">
+            given back by {w.activeWorkflows} {w.activeWorkflows === 1 ? 'automation' : 'automations'}, {w.applied} {w.applied === 1 ? 'suggestion' : 'suggestions'} applied.
+          </p>
+          <p className="text-fg-muted text-[15px] mt-3 max-w-md leading-relaxed">
+            Nova is a portfolio build: React, a reducer, localStorage and five rules. Read the code, or wipe the tab and start again.
+          </p>
         </div>
-
-        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight leading-snug mb-3 text-fg">
-          lost every week to work about work.
-        </h2>
-
-        <p className="text-2xl sm:text-3xl font-bold tracking-tight mb-10 text-fg-muted">
-          Nova gives it back.
-        </p>
-
-        <div
-          className="flex flex-col sm:flex-row items-center justify-center gap-3"
-          style={{ opacity: animStarted ? 1 : 0, transform: animStarted ? 'none' : 'translateY(6px)', transition: 'opacity 0.5s ease 0.7s, transform 0.5s ease 0.7s' }}
-        >
-          <Button variant="accent" size="lg">
-            Start free — no credit card
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-              <path d="M2 7H12M8 3L12 7L8 11" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+        <div className="flex flex-col sm:flex-row lg:flex-col gap-3">
+          <a href={REPO_URL} target="_blank" rel="noreferrer">
+            <Button variant="accent" size="lg" className="w-full">Read the source ↗</Button>
+          </a>
+          <Button variant="secondary" size="lg" onClick={() => { dispatch({ type: 'reset' }); toast('Demo data reset'); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>
+            Reset demo data
           </Button>
-          <Button variant="secondary" size="lg">Talk to sales</Button>
         </div>
-
-        <p className="mt-6 text-xs text-fg-muted">
-          Free 14-day trial · No setup required · Cancel anytime
-        </p>
       </div>
     </section>
   )
