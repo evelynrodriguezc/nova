@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import SectionHeader from '../ui/SectionHeader'
 import StatusPill from '../ui/StatusPill'
-import Bars from '../ui/Bars'
 import Avatar from '../ui/Avatar'
 import { useWorkspace } from '../../store/useWorkspace'
 import { useToast } from '../ui/toast/useToast'
-import { projectsWithProgress, stats, dailySeries, memberById, openTasks } from '../../store/selectors'
+import { projectsWithProgress, memberById, openTasks } from '../../store/selectors'
 import { formatRelative, formatDate, DAY } from '../../lib/format'
 
 const FILTERS = [
@@ -101,15 +100,6 @@ function ProjectRow({ project, state, now, expanded, onToggle, onComplete }) {
   )
 }
 
-function Figure({ label, value }) {
-  return (
-    <div>
-      <p className="font-display text-[36px] sm:text-[40px] font-semibold tabular-nums leading-none tracking-[-0.02em] text-fg">{value}</p>
-      <p className="text-[13px] text-fg-muted mt-2">{label}</p>
-    </div>
-  )
-}
-
 export default function Dashboard() {
   const { state, dispatch, now } = useWorkspace()
   const toast = useToast()
@@ -119,10 +109,7 @@ export default function Dashboard() {
   const projects = projectsWithProgress(state, now).filter(p =>
     filter === 'all' ? true : filter === 'active' ? p.status !== 'done' : p.status === filter,
   )
-  const s = stats(state, now)
-  const completed = state.tasks.filter(t => t.status === 'done').map(t => t.completedAt)
-  const series = dailySeries(completed, now, 14)
-  const labels = Array.from({ length: 14 }, (_, i) => (i === 0 ? '14d' : i === 13 ? 'today' : ''))
+  const doneCount = state.tasks.filter(t => t.status === 'done').length
   const lastUpdate = state.events[0]?.at
 
   const complete = (task) => {
@@ -138,25 +125,11 @@ export default function Dashboard() {
           label="Projects"
           title="What's moving, what's stuck"
           lede="Tick a task. Every number on the page moves."
-          meta={`${openTasks(state).length} open · updated ${lastUpdate ? formatRelative(lastUpdate, now) : '—'}`}
+          meta={`${doneCount} done · ${openTasks(state).length} open · updated ${lastUpdate ? formatRelative(lastUpdate, now) : '—'}`}
         />
 
-        {/* One row: figures left, compact 14-day chart right */}
-        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-10 pt-8 border-t border-line">
-          <div className="flex flex-wrap gap-x-12 gap-y-6">
-            <Figure label="tasks completed" value={s.tasksCompleted.value} />
-            <Figure label="points this week" value={s.velocity.value} />
-            <Figure label="suggestions applied" value={s.suggestionsApplied.value} />
-            <Figure label="hours saved" value={`${s.hoursSaved.value.toFixed(1)}h`} />
-          </div>
-          <div className="w-full md:w-72">
-            <p className="text-[13px] text-fg-muted mb-3 md:text-right">completed · last 14 days</p>
-            <Bars data={series} labels={labels} height={44} />
-          </div>
-        </div>
-
         {/* Project list: open rows, progress along the bottom edge */}
-        <div className="mt-12 flex items-baseline justify-between gap-4 border-b border-line pb-3">
+        <div className="flex items-baseline justify-between gap-4 border-b border-line pb-3">
           <p className="font-mono text-[12px] text-fg-subtle">{projects.length} {projects.length === 1 ? 'project' : 'projects'}</p>
           <div className="flex items-center gap-4" role="group" aria-label="Filter projects">
             {FILTERS.map(f => (
