@@ -1,19 +1,37 @@
- ### nova
+# Nova
 
-  ```markdown
-  # Nova
+AI workspace for managing projects and tasks. Live at [nova.evelynr.dev](https://nova.evelynr.dev).
 
-  AI workspace for managing projects and tasks. Live at [nova.evelynr.dev](https://nova.evelynr.dev).
+## Stack
 
-  ## Stack
+- React 19
+- Vite 8
+- Tailwind CSS v4
+- pnpm
 
-  - React
-  - Vite
-  - JavaScript
+## Run locally
 
-  ## Run locally
+```bash
+cd nova
+pnpm install
+pnpm dev
+```
 
-  ```bash
-  cd nova
-  npm install
-  npm run dev
+## Scripts
+
+```bash
+pnpm build     # production build to nova/dist
+pnpm preview   # serve the production build
+pnpm lint      # eslint
+```
+
+## Project layout
+
+```
+nova/
+  src/
+    components/layout/    Navbar, Footer
+    components/sections/  Hero, Dashboard, AIInsights, WorkflowAutomation, TeamActivity
+    components/ui/        Button, Card, Badge, StatCard
+    ThemeContext.jsx      light/dark theme
+```
