@@ -1,20 +1,8 @@
 import Button from '../ui/Button'
 import Star from '../ui/Star'
 import BriefPanel from '../brief/BriefPanel'
-import { useWorkspace } from '../../store/useWorkspace'
-import { openTasks, stats } from '../../store/selectors'
 
 export default function Hero() {
-  const { state, now, insights } = useWorkspace()
-  const open = openTasks(state).length
-  const s = stats(state, now)
-
-  const figures = [
-    [open, 'open tasks'],
-    [insights.length, insights.length === 1 ? 'signal' : 'signals'],
-    [`${s.hoursSaved.thisWeek.toFixed(1)}h`, 'saved this week'],
-  ]
-
   return (
     <section id="brief" className="relative pt-28 sm:pt-36 pb-14 sm:pb-20 px-5 sm:px-6 border-b border-line overflow-hidden">
       <div className="hero-grid absolute inset-0 pointer-events-none" aria-hidden="true" />
@@ -48,15 +36,6 @@ export default function Hero() {
             </a>
             <span className="font-mono text-[12px] text-fg-subtle">no account · no server · data stays in this tab</span>
           </div>
-
-          <dl className="grid grid-cols-3 border-t border-line mt-10 pt-5 max-w-md">
-            {figures.map(([v, l]) => (
-              <div key={l} className="pr-4">
-                <dd className="font-display text-[26px] font-semibold tabular-nums leading-none text-fg">{v}</dd>
-                <dt className="font-mono text-[12px] text-fg-subtle mt-1.5">{l}</dt>
-              </div>
-            ))}
-          </dl>
         </div>
 
         <BriefPanel />
