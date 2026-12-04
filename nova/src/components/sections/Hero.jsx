@@ -21,7 +21,7 @@ export default function Hero() {
 
       <div className="max-w-6xl mx-auto relative grid lg:grid-cols-[1.05fr_1fr] gap-10 lg:gap-14 items-start">
         <div className="pt-2">
-          <p className="inline-flex items-center gap-2 font-mono text-[11px] text-fg-subtle mb-6">
+          <p className="inline-flex items-center gap-2 font-mono text-[12px] text-fg-subtle mb-6">
             <Star size={11} className="text-accent-fg" />
             workspace intelligence · live demo
           </p>
@@ -32,28 +32,28 @@ export default function Hero() {
             <br />you ask.
           </h1>
 
-          <p className="text-fg-muted text-[16px] sm:text-[17px] leading-relaxed max-w-md mt-6">
-            Nova reads your projects, tasks and automations and says what will slip before it does.
-            Everything on this page is real state: apply a suggestion, finish a task, pause an automation, and the brief changes.
+          <p className="text-fg-muted text-[17px] sm:text-[18px] leading-relaxed max-w-sm mt-6">
+            Nova watches your projects and tells you what will slip before it does.
+            Everything here is live. Try it.
           </p>
 
           <div className="flex flex-wrap items-center gap-4 mt-8">
             <a href="#projects">
               <Button variant="accent" size="lg">
-                Try it on the projects below
+                See the projects
                 <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
                   <path d="M7 2V12M3 8L7 12L11 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </Button>
             </a>
-            <span className="font-mono text-[11px] text-fg-subtle">no account · no server · data stays in this tab</span>
+            <span className="font-mono text-[12px] text-fg-subtle">no account · no server · data stays in this tab</span>
           </div>
 
           <dl className="grid grid-cols-3 border-t border-line mt-10 pt-5 max-w-md">
             {figures.map(([v, l]) => (
               <div key={l} className="pr-4">
                 <dd className="font-display text-[26px] font-semibold tabular-nums leading-none text-fg">{v}</dd>
-                <dt className="font-mono text-[11px] text-fg-subtle mt-1.5">{l}</dt>
+                <dt className="font-mono text-[12px] text-fg-subtle mt-1.5">{l}</dt>
               </div>
             ))}
           </dl>

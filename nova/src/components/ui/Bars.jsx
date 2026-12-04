@@ -31,7 +31,7 @@ export default function Bars({ data, labels, height = 120, highlightLast = true 
         })}
       </svg>
       {labels && (
-        <div className="flex justify-between mt-2 font-mono text-[10px] text-fg-subtle">
+        <div className="flex justify-between mt-2 font-mono text-[11px] text-fg-subtle">
           {labels.map((l, i) => <span key={i} className="flex-1 text-center">{l}</span>)}
         </div>
       )}

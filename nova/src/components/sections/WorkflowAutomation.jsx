@@ -53,14 +53,14 @@ export default function WorkflowAutomation() {
           index="03"
           label="Automations"
           title="Set up once, runs on its own"
-          lede="Every run is logged with the minutes it replaces. Hours saved on this page are summed from that log, and a noisy automation shows up in the brief."
+          lede="Hours saved are summed from the run log. Pause one and the feed knows."
           meta={`${active} of ${state.workflows.length} active · ${totalHours.toFixed(1)}h saved all time`}
         />
 
         <Panel className="overflow-hidden">
           <PanelHeader>
             <span className="text-sm font-medium text-fg">Workflows</span>
-            <span className="font-mono text-[11px] text-fg-subtle">toggle to pause or resume</span>
+            <span className="font-mono text-[12px] text-fg-subtle">toggle to pause or resume</span>
           </PanelHeader>
           <ul className="divide-y divide-line-soft">
             {state.workflows.map(wf => {
@@ -75,12 +75,12 @@ export default function WorkflowAutomation() {
                   <div className="flex items-center gap-1.5 flex-wrap">
                     {wf.steps.map((step, j) => (
                       <span key={step.label} className="flex items-center gap-1.5">
-                        <span className={`font-mono text-[10px] px-1.5 py-0.5 rounded-sm ${STEP_TONES[step.tone]}`}>{step.label}</span>
+                        <span className={`font-mono text-[11px] px-1.5 py-0.5 rounded-sm ${STEP_TONES[step.tone]}`}>{step.label}</span>
                         {j < wf.steps.length - 1 && <Arrow />}
                       </span>
                     ))}
                   </div>
-                  <div className="font-mono text-[11px] text-fg-subtle tabular-nums md:text-right whitespace-nowrap">
+                  <div className="font-mono text-[12px] text-fg-subtle tabular-nums md:text-right whitespace-nowrap">
                     <span className="text-fg">{st.runs}</span> runs · <span className="text-accent-fg">{st.hoursSaved.toFixed(1)}h</span>
                     <br />
                     <span className={st.runsLastDay >= 6 ? 'text-warn' : ''}>{st.runsLastDay} today</span> · {st.runsThisWeek} this week

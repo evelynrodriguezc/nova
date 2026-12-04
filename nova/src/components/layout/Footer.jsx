@@ -9,7 +9,7 @@ export default function Footer() {
 
   return (
     <footer className="border-t border-line py-8 px-5 sm:px-6">
-      <div className="max-w-6xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4 font-mono text-[11px] text-fg-subtle">
+      <div className="max-w-6xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4 font-mono text-[12px] text-fg-subtle">
         <div className="flex items-center gap-2.5">
           <img src="/favicon.svg" alt="" className="w-5 h-5" />
           <span className="text-fg font-sans text-sm font-semibold">Nova</span>

@@ -9,7 +9,7 @@ const TONES = {
 
 const SIZES = {
   xs: 'w-6 h-6 text-[9px]',
-  sm: 'w-6 h-6 text-[10px]',
+  sm: 'w-6 h-6 text-[11px]',
   md: 'w-8 h-8 text-xs',
   lg: 'w-9 h-9 text-xs',
 }

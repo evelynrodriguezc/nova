@@ -68,7 +68,7 @@ export default function AIInsights() {
           index="02"
           label="Signals"
           title="How Nova decides"
-          lede="No model. Five deterministic rules run over the workspace in your browser, each with the evidence it fired on. Honest, testable, and explainable on every card."
+          lede="No model. Five rules, run in your browser, each showing its evidence."
           meta={`${insights.length} firing now`}
         />
 
@@ -78,21 +78,20 @@ export default function AIInsights() {
               <span className="inline-flex items-center gap-2 text-sm font-medium text-fg">
                 <Star size={12} className="text-accent-fg" /> Weekly summary
               </span>
-              <span className="font-mono text-[11px] text-fg-subtle">{formatDateRange(w.from, w.to)}</span>
+              <span className="font-mono text-[12px] text-fg-subtle">{formatDateRange(w.from, w.to)}</span>
             </PanelHeader>
             <div className="px-4 sm:px-5 py-5">
               <p className="font-display text-[20px] sm:text-[22px] font-semibold leading-snug text-fg max-w-md">
                 {w.doneThisWeek} {w.doneThisWeek === 1 ? 'task' : 'tasks'} closed this week, {sign}{w.change}% on last week.
                 {w.topProject ? ` ${w.topProject.name} moved the most.` : ''}
               </p>
-              <p className="text-[13px] text-fg-muted leading-relaxed mt-3 max-w-md">
-                {w.activeWorkflows} active {w.activeWorkflows === 1 ? 'automation' : 'automations'} ran {w.runsThisWeek} times and gave back {w.hoursThisWeek.toFixed(1)}h.
-                {' '}{w.applied === 0 ? 'No suggestions applied yet — the brief above has some.' : `${w.applied} ${w.applied === 1 ? 'suggestion' : 'suggestions'} applied so far.`}
+              <p className="font-mono text-[12px] text-fg-muted mt-3">
+                {w.activeWorkflows} active {w.activeWorkflows === 1 ? 'automation' : 'automations'} · {w.runsThisWeek} runs · {w.hoursThisWeek.toFixed(1)}h back · {w.applied} applied
               </p>
               <div className="mt-6">
-                <p className="font-mono text-[10px] text-fg-subtle mb-2">completed · cumulative · 7 days</p>
+                <p className="font-mono text-[11px] text-fg-subtle mb-2">completed · cumulative · 7 days</p>
                 <TrendLine data={series} />
-                <div className="flex justify-between mt-1.5 font-mono text-[10px] text-fg-subtle">
+                <div className="flex justify-between mt-1.5 font-mono text-[11px] text-fg-subtle">
                   {days.map((d, i) => <span key={i}>{d}</span>)}
                 </div>
               </div>
@@ -102,28 +101,25 @@ export default function AIInsights() {
           <Panel className="overflow-hidden">
             <PanelHeader>
               <span className="text-sm font-medium text-fg">Rules</span>
-              <span className="font-mono text-[11px] text-fg-subtle">src/insights/rules.js</span>
+              <span className="font-mono text-[12px] text-fg-subtle">src/insights/rules.js</span>
             </PanelHeader>
             <ul className="divide-y divide-line-soft">
               {RULES.map((r, i) => {
                 const n = firedByRule[r.id]
                 return (
                   <li key={r.id} className="flex items-start gap-4 px-4 sm:px-5 py-3.5">
-                    <span className="font-mono text-[11px] text-fg-subtle pt-0.5 w-5">0{i + 1}</span>
+                    <span className="font-mono text-[12px] text-fg-subtle pt-0.5 w-5">0{i + 1}</span>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-fg">{r.name}</p>
                       <p className="text-[13px] text-fg-muted mt-0.5">{r.description}</p>
                     </div>
-                    <span className={`font-mono text-[11px] tabular-nums pt-0.5 ${n > 0 ? 'text-accent-fg' : 'text-fg-subtle'}`}>
+                    <span className={`font-mono text-[12px] tabular-nums pt-0.5 ${n > 0 ? 'text-accent-fg' : 'text-fg-subtle'}`}>
                       {n > 0 ? `${n} firing` : 'quiet'}
                     </span>
                   </li>
                 )
               })}
             </ul>
-            <div className="px-4 sm:px-5 py-2.5 border-t border-line-soft font-mono text-[10px] text-fg-subtle">
-              confidence = rule weight × evidence strength · dismissed signals stay quiet for 7 days
-            </div>
           </Panel>
         </div>
       </div>

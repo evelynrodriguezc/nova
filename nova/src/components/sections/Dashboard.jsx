@@ -36,10 +36,10 @@ function TaskRow({ task, state, now, onComplete }) {
       </button>
       <span className="text-[13px] text-fg flex-1 min-w-0 truncate">
         {task.title}
-        {task.flagged && <span className="ml-2 font-mono text-[10px] text-warn">flagged</span>}
+        {task.flagged && <span className="ml-2 font-mono text-[11px] text-warn">flagged</span>}
       </span>
-      <span className="font-mono text-[10px] text-fg-subtle hidden sm:inline">{task.status.replace('-', ' ')}</span>
-      {dueLabel && <span className={`font-mono text-[10px] ${dueTone} hidden sm:inline`}>{dueLabel}</span>}
+      <span className="font-mono text-[11px] text-fg-subtle hidden sm:inline">{task.status.replace('-', ' ')}</span>
+      {dueLabel && <span className={`font-mono text-[11px] ${dueTone} hidden sm:inline`}>{dueLabel}</span>}
       <Avatar member={owner} size="xs" />
     </li>
   )
@@ -59,7 +59,7 @@ function ProjectRow({ project, state, now, expanded, onToggle, onComplete }) {
         <div className="flex items-center gap-3">
           <span className="text-sm font-medium text-fg flex-1 min-w-0 truncate">{project.name}</span>
           <StatusPill status={project.status} />
-          <span className="font-mono text-[11px] text-fg-subtle tabular-nums w-12 text-right">{done}/{tasks.length}</span>
+          <span className="font-mono text-[12px] text-fg-subtle tabular-nums w-12 text-right">{done}/{tasks.length}</span>
           <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true" className={`text-fg-subtle transition-transform ${expanded ? 'rotate-90' : ''}`}>
             <path d="M4 2L8 6L4 10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
@@ -71,7 +71,7 @@ function ProjectRow({ project, state, now, expanded, onToggle, onComplete }) {
       {expanded && (
         <ul className="bg-canvas/40 pb-1">
           {open.length === 0 ? (
-            <li className="px-5 py-3 border-t border-line-soft font-mono text-[11px] text-fg-subtle">all {tasks.length} tasks done</li>
+            <li className="px-5 py-3 border-t border-line-soft font-mono text-[12px] text-fg-subtle">all {tasks.length} tasks done</li>
           ) : open.map(t => <TaskRow key={t.id} task={t} state={state} now={now} onComplete={onComplete} />)}
         </ul>
       )}
@@ -83,9 +83,9 @@ function Figure({ label, value, change, period }) {
   const up = change >= 0
   return (
     <div className="px-4 sm:px-5 py-4">
-      <p className="font-mono text-[11px] text-fg-subtle">{label}</p>
+      <p className="font-mono text-[12px] text-fg-subtle">{label}</p>
       <p className="font-display text-[26px] font-semibold tabular-nums leading-none text-fg mt-2">{value}</p>
-      <p className={`font-mono text-[11px] mt-2 tabular-nums ${up ? 'text-ok' : 'text-warn'}`}>
+      <p className={`font-mono text-[12px] mt-2 tabular-nums ${up ? 'text-ok' : 'text-warn'}`}>
         {up ? '+' : ''}{change}% <span className="text-fg-subtle">{period}</span>
       </p>
     </div>
@@ -122,7 +122,7 @@ export default function Dashboard() {
           index="01"
           label="Projects"
           title="What's moving, what's stuck"
-          lede="Progress is counted from tasks, status is derived from due dates and flags. Tick a task and every number on this page moves with it."
+          lede="Tick a task. Every number on the page moves."
           meta={`${openTasks(state).length} open · updated ${lastUpdate ? formatRelative(lastUpdate, now) : '—'}`}
         />
 
@@ -136,7 +136,7 @@ export default function Dashboard() {
                     key={f.key}
                     onClick={() => setFilter(f.key)}
                     aria-pressed={filter === f.key}
-                    className={`px-2 py-1 rounded-sm font-mono text-[11px] transition-colors ${filter === f.key ? 'bg-surface-2 text-fg' : 'text-fg-subtle hover:text-fg'}`}
+                    className={`px-2 py-1 rounded-sm font-mono text-[12px] transition-colors ${filter === f.key ? 'bg-surface-2 text-fg' : 'text-fg-subtle hover:text-fg'}`}
                   >
                     {f.label}
                   </button>
@@ -145,7 +145,7 @@ export default function Dashboard() {
             </PanelHeader>
             <ul className="divide-y divide-line-soft">
               {projects.length === 0 && (
-                <li className="px-5 py-8 text-center font-mono text-[11px] text-fg-subtle">no projects match</li>
+                <li className="px-5 py-8 text-center font-mono text-[12px] text-fg-subtle">no projects match</li>
               )}
               {projects.map(p => (
                 <ProjectRow
@@ -165,7 +165,7 @@ export default function Dashboard() {
             <Panel>
               <PanelHeader>
                 <span className="text-sm font-medium text-fg">Tasks completed</span>
-                <span className="font-mono text-[11px] text-fg-subtle">last 14 days</span>
+                <span className="font-mono text-[12px] text-fg-subtle">last 14 days</span>
               </PanelHeader>
               <div className="px-4 sm:px-5 pt-5 pb-4">
                 <Bars data={series} labels={labels} height={110} />

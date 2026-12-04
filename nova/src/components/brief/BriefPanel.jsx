@@ -15,11 +15,11 @@ function InsightRow({ insight, onApply, onDismiss }) {
   return (
     <li className="rise px-4 sm:px-5 py-4">
       <div className="flex items-center justify-between gap-3 mb-1.5">
-        <span className="inline-flex items-center gap-2 font-mono text-[11px] text-fg-subtle">
+        <span className="inline-flex items-center gap-2 font-mono text-[12px] text-fg-subtle">
           <span className={`w-1.5 h-1.5 rounded-full ${TONE_DOT[insight.tone] ?? TONE_DOT.muted}`} />
           {insight.category}
         </span>
-        <span className="font-mono text-[11px] text-fg-subtle tabular-nums" title="Confidence, from the evidence below">
+        <span className="font-mono text-[12px] text-fg-subtle tabular-nums" title="Confidence, from the evidence below">
           {insight.confidence}%
         </span>
       </div>
@@ -28,7 +28,7 @@ function InsightRow({ insight, onApply, onDismiss }) {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mt-3">
         <div className="flex flex-wrap gap-1.5">
           {insight.evidence.map(e => (
-            <span key={e} className="font-mono text-[10px] px-1.5 py-0.5 rounded-sm bg-surface-2 text-fg-muted border border-line-soft">{e}</span>
+            <span key={e} className="font-mono text-[11px] px-1.5 py-0.5 rounded-sm bg-surface-2 text-fg-muted border border-line-soft">{e}</span>
           ))}
         </div>
         <div className="ml-auto flex items-center gap-3">
@@ -67,7 +67,7 @@ export default function BriefPanel({ limit = 4 }) {
           <Star size={13} className="text-accent-fg" />
           Today's brief
         </span>
-        <span className="font-mono text-[11px] text-fg-subtle tabular-nums">
+        <span className="font-mono text-[12px] text-fg-subtle tabular-nums">
           {insights.length} {insights.length === 1 ? 'signal' : 'signals'} · {RULE_COUNT} rules · {state.tasks.length} tasks
         </span>
       </PanelHeader>
@@ -89,8 +89,8 @@ export default function BriefPanel({ limit = 4 }) {
         </ul>
       )}
 
-      <div className="px-4 sm:px-5 py-2.5 border-t border-line-soft flex items-center justify-between font-mono text-[10px] text-fg-subtle">
-        <span>Rules engine · runs in your browser · nothing leaves this page</span>
+      <div className="px-4 sm:px-5 py-2.5 border-t border-line-soft flex items-center justify-between font-mono text-[11px] text-fg-subtle">
+        <span>runs in your browser · nothing leaves this page</span>
         {hidden > 0 && <span>+{hidden} more</span>}
       </div>
     </Panel>
