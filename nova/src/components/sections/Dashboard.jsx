@@ -101,14 +101,11 @@ function ProjectRow({ project, state, now, expanded, onToggle, onComplete }) {
   )
 }
 
-function Figure({ label, value, change, period }) {
-  const up = change >= 0
+function Figure({ label, value }) {
   return (
     <div>
-      <p className="font-display text-[40px] sm:text-[46px] font-semibold tabular-nums leading-none tracking-[-0.02em] text-fg">{value}</p>
-      <p className="font-mono text-[12px] text-fg-subtle mt-2">
-        {label} <span className={`ml-1.5 ${up ? 'text-ok' : 'text-warn'}`}>{up ? '+' : ''}{change}%</span> <span>{period}</span>
-      </p>
+      <p className="font-display text-[36px] sm:text-[40px] font-semibold tabular-nums leading-none tracking-[-0.02em] text-fg">{value}</p>
+      <p className="text-[13px] text-fg-muted mt-2">{label}</p>
     </div>
   )
 }
@@ -125,10 +122,7 @@ export default function Dashboard() {
   const s = stats(state, now)
   const completed = state.tasks.filter(t => t.status === 'done').map(t => t.completedAt)
   const series = dailySeries(completed, now, 14)
-  const labels = Array.from({ length: 14 }, (_, i) => {
-    const d = new Date(now - (13 - i) * DAY)
-    return i % 2 === 1 ? d.toLocaleDateString('en-US', { weekday: 'narrow' }) : ''
-  })
+  const labels = Array.from({ length: 14 }, (_, i) => (i === 0 ? '14d' : i === 13 ? 'today' : ''))
   const lastUpdate = state.events[0]?.at
 
   const complete = (task) => {
@@ -147,22 +141,22 @@ export default function Dashboard() {
           meta={`${openTasks(state).length} open · updated ${lastUpdate ? formatRelative(lastUpdate, now) : '—'}`}
         />
 
-        {/* Figures: open strip, no boxes */}
-        <div className="flex flex-wrap gap-x-14 gap-y-8 pt-8 border-t border-line">
-          <Figure label="completed" value={s.tasksCompleted.value} change={s.tasksCompleted.change} period="wk" />
-          <Figure label="velocity · pts" value={s.velocity.value} change={s.velocity.change} period="wk" />
-          <Figure label="applied" value={s.suggestionsApplied.value} change={s.suggestionsApplied.change} period="wk" />
-          <Figure label="hours saved" value={`${s.hoursSaved.value.toFixed(1)}h`} change={s.hoursSaved.change} period="wk" />
-        </div>
-
-        {/* Chart runs the full width under the figures */}
-        <div className="mt-10">
-          <p className="font-mono text-[12px] text-fg-subtle mb-3">tasks completed · last 14 days</p>
-          <Bars data={series} labels={labels} height={72} />
+        {/* One row: figures left, compact 14-day chart right */}
+        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-10 pt-8 border-t border-line">
+          <div className="flex flex-wrap gap-x-12 gap-y-6">
+            <Figure label="tasks completed" value={s.tasksCompleted.value} />
+            <Figure label="points this week" value={s.velocity.value} />
+            <Figure label="suggestions applied" value={s.suggestionsApplied.value} />
+            <Figure label="hours saved" value={`${s.hoursSaved.value.toFixed(1)}h`} />
+          </div>
+          <div className="w-full md:w-72">
+            <p className="text-[13px] text-fg-muted mb-3 md:text-right">completed · last 14 days</p>
+            <Bars data={series} labels={labels} height={44} />
+          </div>
         </div>
 
         {/* Project list: open rows, progress along the bottom edge */}
-        <div className="mt-14 flex items-baseline justify-between gap-4 border-b border-line pb-3">
+        <div className="mt-12 flex items-baseline justify-between gap-4 border-b border-line pb-3">
           <p className="font-mono text-[12px] text-fg-subtle">{projects.length} {projects.length === 1 ? 'project' : 'projects'}</p>
           <div className="flex items-center gap-4" role="group" aria-label="Filter projects">
             {FILTERS.map(f => (

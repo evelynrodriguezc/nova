@@ -3,7 +3,7 @@ export default function Bars({ data, labels, height = 80 }) {
   const max = Math.max(1, ...data)
   const n = data.length
   const slot = 100
-  const gap = 34
+  const gap = 30
   const W = slot * n
   const barW = slot - gap
 
@@ -32,8 +32,9 @@ export default function Bars({ data, labels, height = 80 }) {
         })}
       </svg>
       {labels && (
-        <div className="flex justify-between mt-2 font-mono text-[11px] text-fg-subtle">
-          {labels.map((l, i) => <span key={i} className="flex-1 text-center">{l}</span>)}
+        <div className="flex justify-between mt-1.5 font-mono text-[11px] text-fg-subtle">
+          <span>{labels[0]}</span>
+          <span>{labels[labels.length - 1]}</span>
         </div>
       )}
     </div>
