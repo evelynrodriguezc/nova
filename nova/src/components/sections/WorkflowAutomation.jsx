@@ -3,6 +3,7 @@ import { useWorkspace } from '../../store/useWorkspace'
 import { workflowStats } from '../../store/selectors'
 import RollingNumber from '../ui/RollingNumber'
 import { useFlash } from '../../lib/useAnimatedNumber'
+import { formatRelative } from '../../lib/format'
 
 function Switch({ checked, onChange, label }) {
   return (
@@ -39,8 +40,21 @@ function Row({ wf, now, onToggle }) {
   )
 }
 
+function Connection({ name, on = false, detail = 'not connected', href }) {
+  const inner = (
+    <>
+      <span className={`w-2 h-2 rounded-full ${on ? 'bg-team' : 'bg-line'}`} />
+      <span className={`text-[14px] font-medium ${on ? 'text-fg' : 'text-fg-subtle'}`}>{name}</span>
+      <span className="font-mono text-[12px] text-fg-subtle">{detail}</span>
+    </>
+  )
+  return href
+    ? <a href={href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2.5 hover:text-accent-fg">{inner}</a>
+    : <span className="inline-flex items-center gap-2.5">{inner}</span>
+}
+
 export default function WorkflowAutomation() {
-  const { state, act, now } = useWorkspace()
+  const { state, act, now, github } = useWorkspace()
   const active = state.workflows.filter(w => w.active).length
   const totalHours = state.workflows.reduce((s, w) => s + workflowStats(w, now).hoursSaved, 0)
 
@@ -57,6 +71,15 @@ export default function WorkflowAutomation() {
             <Row key={wf.id} wf={wf} now={now} onToggle={() => act({ type: 'workflow/toggle', id: wf.id }, `${wf.name} ${wf.active ? 'paused' : 'enabled'}`)} />
           ))}
         </ul>
+
+        {/* Connections: only what is actually wired. */}
+        <div className="mt-4 bg-surface-2 rounded-[28px] px-5 sm:px-6 py-5 flex flex-wrap items-center gap-x-8 gap-y-3">
+          <p className="text-[13px] text-fg-subtle mr-auto">Connections</p>
+          <Connection name="GitHub" on={Boolean(github)} detail={github ? `read-only · ${github.pulls.length} open PRs · fetched ${formatRelative(new Date(github.fetchedAt).toISOString())}` : 'offline'} href={github ? `https://github.com/${github.user}` : undefined} />
+          <Connection name="Slack" />
+          <Connection name="Linear" />
+          <Connection name="Notion" />
+        </div>
       </div>
     </section>
   )
