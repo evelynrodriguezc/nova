@@ -72,8 +72,30 @@ describe('time changes what fires', () => {
   })
 
   it('a due task becomes overdue', () => {
-    const later = deriveInsights(state, NOW + 2 * DAY).find(i => i.key === 'deadline-risk:t13')
-    expect(later.title).toMatch(/overdue/)
+    expect(deriveInsights(state, NOW).find(i => i.key === 'deadline-risk:t13').title).toMatch(/due in/)
+    const later = deriveInsights(state, NOW + 3 * DAY).find(i => i.key === 'deadline-risk:project:notion')
+    expect(later.title).toBe('2 tasks on Confluence → Notion are overdue')
+  })
+
+  it('several deadlines on one project become one card, and flagging it flags them all', () => {
+    const later = NOW + 3 * DAY
+    const cards = deriveInsights(state, later).filter(i => i.rule === 'deadline-risk')
+    const keys = cards.map(i => i.key)
+    expect(new Set(keys).size).toBe(keys.length)
+    const grouped = cards.find(i => i.key.startsWith('deadline-risk:project:'))
+    expect(grouped.action.payload.taskIds.length).toBeGreaterThan(1)
+    const s = reducer(state, { type: 'insight/apply', insight: grouped })
+    for (const id of grouped.action.payload.taskIds) expect(s.tasks.find(t => t.id === id).flagged).toBe(true)
+    // Each project appears at most once among deadline cards.
+    const projects = cards.map(i => i.key.startsWith('deadline-risk:project:') ? i.key.split(':')[2] : state.tasks.find(t => i.key.endsWith(`:${t.id}`)).projectId)
+    expect(new Set(projects).size).toBe(projects.length)
+  })
+
+  it('every confidence is a whole percent, including live GitHub signals', () => {
+    const external = { user: 'u', pulls: [{ id: 'a', repo: 'r', number: 1, openedAt: new Date(NOW - 7 * DAY).toISOString(), url: 'u', bot: false }] }
+    for (const t of [NOW, NOW + DAY, NOW + 3 * DAY]) {
+      for (const i of deriveInsights(state, t, external)) expect(Number.isInteger(i.confidence), `${i.key} ${i.confidence}`).toBe(true)
+    }
   })
 })
 

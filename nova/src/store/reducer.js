@@ -103,6 +103,9 @@ function reduce(state, action, now) {
           at: now, actorId: 'nova', type: 'ai', action: 'batched',
           target: `${payload.taskIds.length} ${payload.tag} tasks into one session`,
         })
+      } else if (kind === 'flag' && payload.taskIds) {
+        for (const taskId of payload.taskIds) next = updateTask(next, taskId, { flagged: true, updatedAt: now })
+        next = addEvent(next, { at: now, actorId: 'nova', type: 'ai', action: 'flagged at risk', target: `${payload.taskIds.length} tasks` })
       } else if (kind === 'flag') {
         const task = state.tasks.find(t => t.id === payload.taskId)
         if (!task) return state
