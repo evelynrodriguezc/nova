@@ -16,7 +16,7 @@ export default function CtaBanner() {
   const shown = mine.slice(0, 6)
 
   return (
-    <section className="px-5 sm:px-6 py-12 sm:py-24">
+    <section className="px-5 sm:px-6 py-7 sm:py-24">
       <div className="max-w-6xl mx-auto">
         <div className="bg-surface-2 rounded-[28px] p-6 sm:p-10 grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-x-16 gap-y-8 lg:gap-y-10">
           <div>

@@ -23,7 +23,7 @@ function EventRow({ event, state, now, index }: { event: WorkspaceEvent; state: 
   const actor = memberById(state, event.actorId)
   const isNova = event.actorId === 'nova'
   return (
-    <li className={`rise grid grid-cols-[72px_14px_1fr] ${index >= 6 ? "max-sm:hidden" : ""} sm:grid-cols-[96px_14px_1fr] gap-x-3 sm:gap-x-4 py-2.5 sm:py-3 rounded-xl transition-colors duration-150 hover:bg-surface-2 pr-3`} style={{ '--i': index }}>
+    <li className={`rise grid grid-cols-[72px_14px_1fr] ${index >= 4 ? "max-sm:hidden" : ""} sm:grid-cols-[96px_14px_1fr] gap-x-3 sm:gap-x-4 py-2.5 sm:py-3 rounded-xl transition-colors duration-150 hover:bg-surface-2 pr-3`} style={{ '--i': index }}>
       <span className="font-mono text-[12px] text-fg-subtle tabular-nums pt-0.5 text-right">{formatRelative(event.at, now)}</span>
       <span className="relative flex justify-center pt-[6px]">
         {isNova
@@ -72,7 +72,7 @@ export default function TeamActivity() {
   const totalOpen = load.reduce((n, l) => n + l.open.length, 0)
 
   return (
-    <section id="activity" className="py-12 sm:py-24 px-5 sm:px-6">
+    <section id="activity" className="py-7 sm:py-24 px-5 sm:px-6">
       <div className="max-w-6xl mx-auto">
         <SectionHeader
           title="Everything that happened, including what Nova did"

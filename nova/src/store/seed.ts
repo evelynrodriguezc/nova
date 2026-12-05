@@ -180,7 +180,7 @@ export function createSeed(now: number = Date.now()): Workspace {
     { id: 'e-pr', at: ago(0.3), actorId: 'priya', type: 'code', action: 'merged', target: '#412 fix/redirect-map into main' },
     { id: 'e-comment', at: ago(0.4), actorId: 'marcus', type: 'comment', action: 'commented on Design review:', target: '"can\u2019t get to this until the icon set is out, sorry"' },
     { id: 'e-ai-flag', at: ago(0.6), actorId: 'nova', type: 'ai', action: 'flagged', target: 'Icon set v2 as blocking the design review' },
-    { id: 'e-tom', at: ago(1.5), actorId: 'tom', type: 'task', action: 'moved back to todo', target: 'Rate limiting docs — scope changed' },
+    { id: 'e-tom', at: ago(1.5), actorId: 'tom', type: 'task', action: 'moved back to todo', target: 'Rate limiting docs, scope changed' },
     { id: 'e-wf', at: ago(70), actorId: 'tom', type: 'workflow', action: 'created workflow', target: 'Escalation Alerts' },
     { id: 'e-sprint', at: ago(3), actorId: 'sarah', type: 'project', action: 'set ship date', target: 'Confluence → Notion · tomorrow 9am' },
     { id: 'e-ship', at: ago(5), actorId: 'ana', type: 'code', action: 'deployed', target: 'rate limit middleware to staging' },

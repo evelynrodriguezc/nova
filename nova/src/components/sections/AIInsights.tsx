@@ -2,8 +2,8 @@ import { useState, useEffect, useRef } from 'react'
 import SectionHeader from '../ui/SectionHeader'
 import { useWorkspace } from '../../store/useWorkspace'
 import { weeklySummary, dailySeries } from '../../store/selectors'
-import { formatDateRange } from '../../lib/format'
-import { RULES } from '../../insights/rules'
+import { formatDateRange, numberWord } from '../../lib/format'
+import { RULES, RULE_COUNT } from '../../insights/rules'
 import type { RuleId } from '../../types'
 
 function TrendLine({ data, width = 520, height = 140 }: { data: number[]; width?: number; height?: number }) {
@@ -46,11 +46,14 @@ export default function AIInsights() {
   const sign = w.change >= 0 ? '+' : ''
 
   return (
-    <section id="signals" className="py-12 sm:py-24 px-5 sm:px-6">
+    <section id="signals" className="py-7 sm:py-24 px-5 sm:px-6">
       <div className="max-w-6xl mx-auto">
         <SectionHeader
           title="How Nova decides"
-          lede="No model. Five rules, each showing its evidence. I chose rules over an LLM because there is no server to hide a key behind, rules are testable, and every signal can explain itself."
+          lede={<>
+            No model. {numberWord(RULE_COUNT)} rules, each showing its evidence.
+            <span className="hidden sm:inline"> I chose rules over an LLM because they are testable, cost nothing to run, and every signal can explain itself.</span>
+          </>}
           meta={`${insights.length} firing now`}
         />
 

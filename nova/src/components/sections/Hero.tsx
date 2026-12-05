@@ -31,14 +31,18 @@ export default function Hero() {
             Watch Nova fix them, or try it yourself.
           </p>
 
-          <p className="text-[15px] text-fg-muted leading-relaxed max-w-md mt-5 sm:mt-8">
+          {/* Phones get one sentence; the brief right below shows the rest. */}
+          <p className="sm:hidden text-[15px] text-fg-muted leading-relaxed mt-4">
+            Reads tasks, code, calendars and automations together. {numberWord(RULE_COUNT)} plain rules, no AI model.
+          </p>
+          <p className="hidden sm:block text-[15px] text-fg-muted leading-relaxed max-w-md mt-8">
             Nova looks at your team&rsquo;s tasks, code, calendars and automations together, and spots what&rsquo;s about to go wrong before anyone else does.
           </p>
-          <p className="text-[15px] text-fg-muted leading-relaxed max-w-md mt-3">
+          <p className="hidden sm:block text-[15px] text-fg-muted leading-relaxed max-w-md mt-3">
             No AI model behind it. {numberWord(RULE_COUNT)} plain rules you can read, all running on this page.
           </p>
 
-          <p className="text-[13px] text-fg-subtle mt-5 sm:mt-8">
+          <p className="text-[13px] text-fg-subtle mt-3 sm:mt-8">
             <a href="#signals" className="link-draw text-fg-muted">how it works →</a>
           </p>
         </div>
