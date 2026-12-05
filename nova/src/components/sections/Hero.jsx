@@ -20,7 +20,7 @@ export default function Hero() {
               <>
                 <span className="rise inline-block" style={{ '--i': 0 }}><RollingWord value={numberWord(n)} /></span>
                 {rest.map((w, i) => (
-                  <span key={w} className="rise inline-block" style={{ '--i': i + 1 }}>{' '}{w}</span>
+                  <span key={w}>{' '}<span className="rise inline-block" style={{ '--i': i + 1 }}>{w}</span></span>
                 ))}
               </>
             )}
