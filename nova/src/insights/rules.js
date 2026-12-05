@@ -92,10 +92,41 @@ function batchable(state) {
     })
 }
 
+/**
+ * One card per task when a project has a single deadline at risk; one card per
+ * project when it has several, so letting days pass doesn't flood the brief
+ * with near-identical rows.
+ */
 function deadlineRisk(state, now) {
-  return openTasks(state)
-    .filter(t => t.dueAt && !t.flagged && ts(t.dueAt) - now < 2 * DAY)
-    .map(t => {
+  const atRisk = openTasks(state).filter(t => t.dueAt && !t.flagged && ts(t.dueAt) - now < 2 * DAY)
+  const byProject = {}
+  for (const t of atRisk) (byProject[t.projectId] ??= []).push(t)
+  return Object.entries(byProject).flatMap(([projectId, list]) =>
+    list.length === 1 ? singleDeadline(state, now, list) : [projectDeadlines(state, now, projectId, list)])
+}
+
+function projectDeadlines(state, now, projectId, list) {
+  const project = state.projects.find(p => p.id === projectId)
+  const overdue = list.filter(t => ts(t.dueAt) < now).length
+  const soon = list.length - overdue
+  const worst = Math.max(...list.map(t => (now - ts(t.dueAt)) / 3_600_000))
+  return {
+    rule: 'deadline-risk',
+    key: `deadline-risk:project:${projectId}`,
+    category: 'Schedule',
+    tone: 'warn',
+    title: overdue === list.length
+      ? `${list.length} tasks on ${project?.name ?? 'a project'} are overdue`
+      : `${list.length} tasks on ${project?.name ?? 'a project'} are due within 48h`,
+    description: `${list.slice(0, 3).map(t => t.title).join(', ')}${list.length > 3 ? ` and ${list.length - 3} more` : ''}.`,
+    evidence: [...(overdue ? [`${overdue} overdue`] : []), ...(soon ? [`${soon} due < 48h`] : [])],
+    confidence: clamp(75 + list.length * 3 + (worst > 0 ? 10 : 0), 75, 95),
+    action: { kind: 'flag', label: `Flag ${list.length} at risk`, payload: { taskIds: list.map(t => t.id) } },
+  }
+}
+
+function singleDeadline(state, now, list) {
+  return list.map(t => {
       const hoursLeft = Math.round((ts(t.dueAt) - now) / 3_600_000)
       const overdue = hoursLeft < 0
       const owner = state.members.find(m => m.id === t.assigneeId)
@@ -241,7 +272,8 @@ export function deriveInsights(state, now = Date.now(), external = null) {
       const dismissedAt = state.insights.dismissed[i.key]
       return !dismissedAt || now - ts(dismissedAt) > DISMISS_FOR
     })
-    .map(i => ({ ...i, id: i.key }))
+    // Confidence is shown as a whole percent; rounding here covers every rule.
+    .map(i => ({ ...i, id: i.key, confidence: Math.round(i.confidence) }))
     .sort((a, b) => b.confidence - a.confidence)
 }
 

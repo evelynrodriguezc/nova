@@ -82,9 +82,11 @@ export default function BriefPanel({ limit = 4 }) {
   const [open, setOpen] = useState(null)
   const [burst, setBurst] = useState(0)
   const wasCleared = useRef(false)
+  const [showAll, setShowAll] = useState(false)
 
-  const shown = insights.slice(0, limit)
-  const hidden = insights.length - shown.length
+  // The strongest few by default; the rest one click away, never silently dropped.
+  const shown = showAll ? insights : insights.slice(0, limit)
+  const hidden = insights.length - Math.min(insights.length, limit)
   const cleared = insights.length === 0 && state.insights.applied.length > 0
   const openId = open && shown.some(i => i.id === open) ? open : shown[0]?.id
 
@@ -167,7 +169,11 @@ export default function BriefPanel({ limit = 4 }) {
           </span>
         ) : <span />}
         <span className="flex items-center gap-3 shrink-0">
-          {hidden > 0 && <span>+{hidden} more</span>}
+          {hidden > 0 && (
+            <button type="button" onClick={() => setShowAll(v => !v)} aria-expanded={showAll} className="link-draw text-fg-muted hover:text-fg">
+              {showAll ? 'show fewer' : `+${hidden} more`}
+            </button>
+          )}
           <CheckedAgo since={lastRun} />
         </span>
       </div>
