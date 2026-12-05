@@ -1,22 +1,24 @@
 # Nova
 
-**Five things are going to slip this week.** Nova counted.
+**Six problems your team hasn't noticed yet.** Nova found them.
 
-A workspace that reads projects, tasks and automations and says what will slip before it does. Everything on the page is live state: apply a suggestion, finish a task, pause an automation, let a day pass, and the brief changes. No account, no server, no model.
+Nova looks at a team's tasks, code, calendars and automations together, and spots what's about to go wrong before anyone else does: a task that looks fine but waits on a review nobody can do, two automations paying for the same job, one person holding half the work. Everything on the page is live state: apply a suggestion, finish a task, pause an automation, let a day pass, and the brief changes. No account, no database, no model.
 
 **Live:** [nova.evelynr.dev](https://nova.evelynr.dev) · [![CI](https://github.com/evelynrodriguezc/nova/actions/workflows/ci.yml/badge.svg)](https://github.com/evelynrodriguezc/nova/actions/workflows/ci.yml)
+
+![Nova on autopilot: it finds problems across tasks, code and automations, and fixes them one by one until you take over](docs/nova-autopilot.gif)
 
 ## What it does
 
 - **Today's brief.** A rules engine runs over the workspace in your browser and lists what is at risk, with the evidence it fired on, a confidence score and one action that actually changes state.
 - **Autopilot.** Left alone, Nova applies the strongest signal every few seconds, lets a day pass when the brief is clear, and stops after three simulated days. Any click or key hands control back to you.
-- **Live GitHub.** The activity feed and one rule read the public GitHub API: real pushes, real pull requests waiting for review. Type any username under the brief, or open `nova.evelynr.dev?gh=vercel`, and Nova reads that account instead. Cached 15 minutes, no token.
+- **Live GitHub.** The activity feed and one rule read the public GitHub API: real pushes, real pull requests waiting for review. Type any username under the brief, or open `nova.evelynr.dev?gh=vercel`, and Nova reads that account instead. Requests go through a small read-only proxy ([`nova/api/github.js`](nova/api/github.js)) with one fine-grained token and a 15-minute CDN cache.
 - **Time.** Press `d` or `+1 day` and the whole workspace ages honestly: stalled reviews get worse, deadlines pass, noisy automations go quiet, dismissals expire.
 - **Receipts.** Every action shows what it changed, computed from the same selectors the page renders: `Reassigned · signals 5→4 · Marcus 6→5 · 1 event`.
 
 ## How the "AI" works, and doesn't
 
-There is no model. Six deterministic rules in [`nova/src/insights/rules.js`](nova/src/insights/rules.js):
+There is no model. Eight deterministic rules in [`nova/src/insights/rules.js`](nova/src/insights/rules.js):
 
 | Rule | Fires when |
 |---|---|
@@ -24,6 +26,8 @@ There is no model. Six deterministic rules in [`nova/src/insights/rules.js`](nov
 | Overloaded owner | one person holds 35%+ of all open tasks |
 | Batchable work | 3+ small unstarted tasks share a tag and an owner |
 | Deadline risk | an open task is due within 48 hours or overdue |
+| Hidden dependency | a task on an on-track project waits on an unapproved pull request whose only reviewer is out before the due date |
+| Duplicate automation | two active automations share a trigger and one of them mostly changes nothing; priced in API credits per month |
 | Noisy automation | an automation fired 6+ times in 24 hours |
 | Waiting pull request | a pull request on GitHub has been open for more than 3 days |
 
@@ -40,7 +44,7 @@ Rules over an LLM because there is no backend to protect a key, rules are testab
 ```
 nova/src
   store/        seed, reducer, selectors, storage, WorkspaceProvider, receipt
-  insights/     rules.js — the six rules
+  insights/     rules.js — the eight rules
   github/       read-only client for the public GitHub API
   components/   brief, sections, layout, ui
   theme/        ThemeProvider, useTheme
@@ -54,7 +58,7 @@ pnpm install
 pnpm dev        # http://localhost:5173
 pnpm build      # production build to nova/dist
 pnpm lint
-pnpm test       # 29 Vitest tests: rules, reducer, selectors, receipts
+pnpm test       # 47 Vitest tests: rules, reducer, selectors, GitHub proxy
 ```
 
 The rules, the reducer and the selectors are pure functions, so they are tested without a DOM: [`nova/src/__tests__`](nova/src/__tests__).

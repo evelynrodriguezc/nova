@@ -3,11 +3,12 @@ import GithubTry from '../brief/GithubTry'
 import { useWorkspace } from '../../store/useWorkspace'
 import { numberWord } from '../../lib/format'
 import RollingWord from '../ui/RollingWord'
+import { RULE_COUNT } from '../../insights/rules'
 
 export default function Hero() {
   const { insights } = useWorkspace()
   const n = insights.length
-  const rest = n === 0 ? [] : [n === 1 ? 'thing' : 'things', n === 1 ? 'is' : 'are', 'going', 'to', 'slip', 'this', 'week.']
+  const rest = n === 0 ? [] : [n === 1 ? 'problem' : 'problems', 'your', 'team', 'hasn’t', 'noticed', 'yet.']
 
   return (
     <section id="brief" className="pt-24 sm:pt-36 pb-10 sm:pb-24 px-5 sm:px-6">
@@ -15,7 +16,7 @@ export default function Hero() {
         <div className="pt-2 lg:sticky lg:top-24">
           <h1 className="font-display text-[44px] sm:text-[58px] lg:text-[64px] font-semibold tracking-[-0.025em] leading-[0.98] text-fg">
             {n === 0 ? (
-              <span className="rise inline-block" key="zero">Nothing is going to slip this week.</span>
+              <span className="rise inline-block" key="zero">Nothing your team has missed. For now.</span>
             ) : (
               <>
                 <span className="rise inline-block" style={{ '--i': 0 }}><RollingWord value={numberWord(n)} /></span>
@@ -27,19 +28,18 @@ export default function Hero() {
           </h1>
 
           <p className="text-[20px] sm:text-[22px] leading-snug text-fg-muted max-w-md mt-4 sm:mt-6">
-            Nova counted. Watch it work, or take over.
+            Watch Nova fix them, or try it yourself.
           </p>
 
           <p className="text-[15px] text-fg-muted leading-relaxed max-w-md mt-5 sm:mt-8">
-            <span className="sm:hidden">Reads your projects, says what will slip before it does. Six rules, no model, all in your browser.</span>
-            <span className="hidden sm:inline">
-              A workspace that reads your projects and says what will slip before it does.
-              No model, on purpose: six rules you can read, running in your browser.
-            </span>
+            Nova looks at your team&rsquo;s tasks, code, calendars and automations together, and spots what&rsquo;s about to go wrong before anyone else does.
+          </p>
+          <p className="text-[15px] text-fg-muted leading-relaxed max-w-md mt-3">
+            No AI model behind it. {numberWord(RULE_COUNT)} plain rules you can read, all running on this page.
           </p>
 
           <p className="text-[13px] text-fg-subtle mt-5 sm:mt-8">
-            <a href="#signals" className="link-draw text-fg-muted">why no model →</a>
+            <a href="#signals" className="link-draw text-fg-muted">how it works →</a>
           </p>
         </div>
 

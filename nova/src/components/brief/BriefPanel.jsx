@@ -143,7 +143,7 @@ export default function BriefPanel({ limit = 4 }) {
       {shown.length === 0 ? (
         <div className="px-5 sm:px-6 py-12">
           <p className="voice text-[26px] text-fg leading-tight max-w-sm">
-            {cleared ? 'You cleared the week. The migration ships.' : 'Nothing is going to slip. Nova checked.'}
+            {cleared ? 'You cleared the week. The migration ships.' : 'Nothing your team has missed. Nova checked.'}
           </p>
           <div className="flex items-center gap-2.5 mt-5">
             <button onClick={() => act({ type: 'clock/advance', ms: DAY }, 'Advanced one day')} className="press px-4 py-1.5 rounded-full bg-accent text-white text-[13px] font-semibold">Advance a day</button>
