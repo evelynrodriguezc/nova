@@ -4,7 +4,7 @@ let counter = 0
 const uid = (prefix) => `${prefix}-${Date.now().toString(36)}-${(counter++).toString(36)}`
 
 function addEvent(state, event) {
-  return { ...state, events: [{ id: uid('e'), ...event }, ...state.events] }
+  return { ...state, events: [{ id: uid('e'), session: true, ...event }, ...state.events] }
 }
 
 function updateTask(state, taskId, patch) {
