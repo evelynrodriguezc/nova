@@ -13,7 +13,7 @@ const actionOf = (c: Command): Action | null => (c.run.kind === 'act' ? c.run.ac
 const NOW = Date.parse('2026-12-04T16:40:00Z')
 const state = createSeed(NOW)
 const insights = deriveInsights(state, NOW)
-const commands = buildCommands({ state, insights, isDark: true, simulated: false, githubUser: 'evelynrodriguezc' })
+const commands = buildCommands({ state, insights, isDark: true, simulated: false, githubUser: 'evelynrodriguezc', now: NOW })
 
 describe('command palette', () => {
   it('offers one apply command per signal, built from the signal itself', () => {
@@ -39,7 +39,7 @@ describe('command palette', () => {
   it('names the theme it switches to and only offers "back to today" when time moved', () => {
     expect(must(commands.find(c => c.id === 'theme')).label).toBe('Switch to light theme')
     expect(commands.some(c => c.id === 'clock:reset')).toBe(false)
-    const later = buildCommands({ state, insights, isDark: false, simulated: true, githubUser: 'x' })
+    const later = buildCommands({ state, insights, isDark: false, simulated: true, githubUser: 'x', now: NOW })
     expect(must(later.find(c => c.id === 'theme')).label).toBe('Switch to dark theme')
     expect(later.some(c => c.id === 'clock:reset')).toBe(true)
   })
@@ -51,7 +51,9 @@ describe('command palette', () => {
     expect(filterCommands(commands, 'zzzz')).toEqual([])
     const empty = filterCommands(commands, '   ')
     expect(empty.some(c => c.searchOnly)).toBe(false)
-    expect(empty.length).toBeLessThan(commands.length)
+    // Empty palette: the three strongest signals, a day, GitHub, theme.
+    expect(empty.map(c => c.id)).toEqual([...insights.slice(0, 3).map(i => `apply:${i.key}`), 'clock:advance', 'github:prompt', 'theme'])
+    expect(filterCommands(commands, 'pause sprint')[0]?.detail).toMatch(/^on · \d+ runs today$/)
     expect(filterCommands(commands, 'complete icon')[0]?.label).toBe('Complete Icon set v2')
   })
 
