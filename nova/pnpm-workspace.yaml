@@ -1,4 +1,4 @@
-# Dev-only: eslint still asks for minimatch 10, which has two open advisories (GHSA, medium).
-# 11.0.9 fixes both and has been out more than two weeks.
+# Dev-only: eslint still asks for minimatch 10, which has open advisories.
+# 11.0.10 is the first version clear of all three advisories (#23, #25, #28).
 overrides:
-  minimatch: 11.0.9
+  minimatch: 11.0.10
