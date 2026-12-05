@@ -76,7 +76,7 @@ function InsightRow({ insight, index, open, onOpen, leaving, nudge, onApply, onD
 }
 
 export default function BriefPanel({ limit = 4 }) {
-  const { state, act, insights, now, lastRun, simulated, autopilot, setAutopilot, autoLeaving } = useWorkspace()
+  const { state, act, insights, now, lastRun, simulated, autopilot, setAutopilot, autoLeaving, github } = useWorkspace()
   const [leaving, setLeaving] = useState(null)
   const [open, setOpen] = useState(null)
   const [burst, setBurst] = useState(0)
@@ -103,7 +103,10 @@ export default function BriefPanel({ limit = 4 }) {
     setLeaving(insight.id)
     setTimeout(() => { setLeaving(null); act(action, label) }, 340)
   }
-  const apply = (i) => leaveThen(i, { type: 'insight/apply', insight: i }, i.action.label)
+  const apply = (i) => {
+    if (i.action.kind === 'open-link') window.open(i.action.payload.url, '_blank', 'noopener')
+    leaveThen(i, { type: 'insight/apply', insight: i }, i.action.label)
+  }
   const dismiss = (i) => leaveThen(i, { type: 'insight/dismiss', key: i.key }, 'Dismissed for 7 days')
 
   const latest = state.events[0]
@@ -164,6 +167,7 @@ export default function BriefPanel({ limit = 4 }) {
         ) : <span />}
         <span className="flex items-center gap-3 shrink-0">
           {hidden > 0 && <span>+{hidden} more</span>}
+          {github && <a href={`https://github.com/${github.user}`} target="_blank" rel="noreferrer" className="link-draw text-fg-muted">live · github</a>}
           <CheckedAgo since={lastRun} />
         </span>
       </div>

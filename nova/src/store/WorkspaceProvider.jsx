@@ -7,6 +7,7 @@ import { useNow } from '../lib/useNow'
 import { deriveInsights } from '../insights/rules'
 import { snapshot, describeDiff } from './receipt'
 import { useToast } from '../components/ui/toast/useToast'
+import { fetchGithub } from '../github/client'
 
 function init() {
   const saved = loadWorkspace()
@@ -27,6 +28,13 @@ export function WorkspaceProvider({ children }) {
   const [lastRun, setLastRun] = useState(() => Date.now())
   const [autopilot, setAutopilot] = useState(() => !(loadWorkspace()?.touched))
   const [autoLeaving, setAutoLeaving] = useState(null)
+  const [github, setGithub] = useState(null)
+
+  useEffect(() => {
+    let alive = true
+    fetchGithub().then(d => { if (alive) setGithub(d) }).catch(() => {})
+    return () => { alive = false }
+  }, [])
   const firstTick = useRef(true)
   const stateRef = useRef(state)
 
@@ -35,7 +43,7 @@ export function WorkspaceProvider({ children }) {
     saveWorkspace(state)
   }, [state])
 
-  const insights = useMemo(() => deriveInsights(state, now), [state, now])
+  const insights = useMemo(() => deriveInsights(state, now, github), [state, now, github])
 
   // The rules re-run on every action and on the minute tick: the star turns, "checked Ns ago" resets.
   useEffect(() => {
@@ -49,12 +57,12 @@ export function WorkspaceProvider({ children }) {
     const full = { ...action, auto }
     const after = reducer(before, full)
     const t = Date.now() + (after.clock?.offsetMs ?? 0)
-    const diff = describeDiff(snapshot(before, Date.now() + offset), snapshot(after, t))
+    const diff = describeDiff(snapshot(before, Date.now() + offset, github), snapshot(after, t, github))
     dispatch(full)
     setLastRun(Date.now())
     if (!auto) setAutopilot(false)
     if (label) toast(diff ? `${auto ? 'Nova · ' : ''}${label} · ${diff}` : label)
-  }, [offset, toast])
+  }, [offset, toast, github])
 
   // Any input hands control to the visitor.
   useEffect(() => {
@@ -67,7 +75,7 @@ export function WorkspaceProvider({ children }) {
 
   // Autopilot: apply the strongest signal; when the brief is clear, let a day pass; stop after a few days.
   const autoDays = Math.round(offset / 86_400_000)
-  const top = insights.find(i => i.action)
+  const top = insights.find(i => i.action && i.action.kind !== 'open-link')
   const hasWork = Boolean(top) || autoDays < MAX_AUTO_DAYS
   const running = autopilot && hasWork
   useEffect(() => {
@@ -86,8 +94,8 @@ export function WorkspaceProvider({ children }) {
   }, [running, top, act])
 
   const value = useMemo(
-    () => ({ state, dispatch, act, now, insights, lastRun, simulated: offset !== 0, autopilot: running, setAutopilot, autoLeaving }),
-    [state, act, now, insights, lastRun, offset, running, autoLeaving],
+    () => ({ state, dispatch, act, now, insights, lastRun, simulated: offset !== 0, autopilot: running, setAutopilot, autoLeaving, github }),
+    [state, act, now, insights, lastRun, offset, running, autoLeaving, github],
   )
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>

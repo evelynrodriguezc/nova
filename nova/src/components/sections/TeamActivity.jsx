@@ -14,6 +14,7 @@ const FILTERS = [
   { key: 'task', label: 'Tasks' },
   { key: 'code', label: 'Code' },
   { key: 'workflow', label: 'Automations' },
+  { key: 'github', label: 'GitHub' },
 ]
 
 function EventRow({ event, state, now, index }) {
@@ -25,7 +26,7 @@ function EventRow({ event, state, now, index }) {
       <span className="relative flex justify-center pt-[6px]">
         {isNova
           ? <Star size={11} className="text-accent-fg relative z-10" />
-          : <span className={`w-[7px] h-[7px] rounded-full relative z-10 mt-[2px] ${event.actorId === 'you' ? 'bg-accent-fg' : 'bg-team'}`} />}
+          : <span className={`w-[7px] h-[7px] rounded-full relative z-10 mt-[2px] ${event.actorId === 'you' ? 'bg-accent-fg' : event.type === 'github' ? 'bg-fg' : 'bg-team'}`} />}
       </span>
       {isNova ? (
         <p className="text-[14px] leading-relaxed text-fg">
@@ -61,9 +62,9 @@ function LoadRow({ member, open, max }) {
 }
 
 export default function TeamActivity() {
-  const { state, now } = useWorkspace()
+  const { state, now, github } = useWorkspace()
   const [filter, setFilter] = useState('all')
-  const events = recentEvents(state).filter(e => filter === 'all' || e.type === filter).slice(0, 9)
+  const events = recentEvents(state, null, github).filter(e => filter === 'all' || e.type === filter).slice(0, 9)
   const load = memberLoad(state)
   const maxLoad = Math.max(1, ...load.map(l => l.open.length))
   const totalOpen = load.reduce((n, l) => n + l.open.length, 0)
@@ -74,7 +75,7 @@ export default function TeamActivity() {
         <SectionHeader
           title="Everything that happened, including what Nova did"
           lede="The event log. Your actions land here too."
-          meta={`${state.events.length} events`}
+          meta={github ? `${state.events.length} events · ${github.events.length} live from GitHub` : `${state.events.length} events`}
         />
 
         <div className="grid lg:grid-cols-[1.4fr_1fr] gap-x-16 gap-y-14">

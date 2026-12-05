@@ -132,13 +132,39 @@ function noisyWorkflows(state, now) {
     }))
 }
 
-export function deriveInsights(state, now = Date.now()) {
+function waitingPulls(external, now) {
+  const pulls = (external?.pulls ?? []).filter(p => now - ts(p.openedAt) > 3 * DAY)
+  const byRepo = {}
+  for (const p of pulls) (byRepo[p.repo] ??= []).push(p)
+  return Object.entries(byRepo)
+    .sort((a, b) => b[1].length - a[1].length)
+    .slice(0, 2)
+    .map(([repo, list]) => {
+      const oldest = list.reduce((m, p) => Math.max(m, now - ts(p.openedAt)), 0)
+      const days = Math.floor(oldest / DAY)
+      const bots = list.every(p => p.bot)
+      return {
+        rule: 'waiting-pr',
+        key: `waiting-pr:${repo}`,
+        category: 'GitHub',
+        tone: 'muted',
+        title: `${list.length} pull ${list.length === 1 ? 'request' : 'requests'} waiting on ${repo}`,
+        description: `${bots ? 'All from Dependabot. ' : ''}The oldest has been open ${days} days. Live from github.com/${external.user}.`,
+        evidence: [`${list.length} open`, `oldest ${days}d`, bots ? 'dependabot' : 'human'],
+        confidence: clamp(50 + Math.min(days, 60) / 2 + list.length * 3, 50, 90),
+        action: { kind: 'open-link', label: 'Review on GitHub', payload: { url: list[0].url, target: `${list.length} PRs on ${repo}` } },
+      }
+    })
+}
+
+export function deriveInsights(state, now = Date.now(), external = null) {
   const all = [
     ...stalledReviews(state, now),
     ...overload(state),
     ...batchable(state),
     ...deadlineRisk(state, now),
     ...noisyWorkflows(state, now),
+    ...waitingPulls(external, now),
   ]
   return all
     .filter(i => {
@@ -155,5 +181,6 @@ export const RULES = [
   { id: 'batchable', name: 'Batchable work', description: '3+ small unstarted tasks share a tag and an owner.' },
   { id: 'deadline-risk', name: 'Deadline risk', description: 'An open task is due within 48 hours or overdue.' },
   { id: 'noisy-workflow', name: 'Noisy automation', description: 'An automation fired 6+ times in 24 hours.' },
+  { id: 'waiting-pr', name: 'Waiting pull request', description: 'A pull request on GitHub has been open for more than 3 days. Live data.' },
 ]
 export const RULE_COUNT = RULES.length

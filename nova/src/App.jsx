@@ -18,7 +18,8 @@ function useHotkeys() {
       if (e.metaKey || e.ctrlKey || e.altKey) return
       if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return
       if (e.key === 'd') act({ type: 'clock/advance', ms: DAY }, 'Advanced one day')
-      if (e.key === 'a' && insights[0]?.action) act({ type: 'insight/apply', insight: insights[0] }, insights[0].action.label)
+      const top = insights.find(i => i.action && i.action.kind !== 'open-link')
+      if (e.key === 'a' && top) act({ type: 'insight/apply', insight: top }, top.action.label)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)

@@ -2,9 +2,9 @@ import { deriveInsights } from '../insights/rules.js'
 import { projectsWithProgress, memberLoad, weeklySummary } from './selectors.js'
 
 /** A compact picture of the numbers a visitor can see, for diffing before/after an action. */
-export function snapshot(state, now) {
+export function snapshot(state, now, external = null) {
   return {
-    signals: deriveInsights(state, now).length,
+    signals: deriveInsights(state, now, external).length,
     projects: Object.fromEntries(projectsWithProgress(state, now).map(p => [p.name, { progress: p.progress, status: p.status }])),
     members: Object.fromEntries(memberLoad(state).map(l => [l.member.name.split(' ')[0], l.open.length])),
     hours: Number(weeklySummary(state, now).hoursThisWeek.toFixed(1)),

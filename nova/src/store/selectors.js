@@ -5,6 +5,7 @@ const ts = (iso) => new Date(iso).getTime()
 export function memberById(state, id) {
   if (id === 'nova') return { id: 'nova', name: 'Nova AI', initials: 'AI', tone: 'nova' }
   if (id === 'you') return { id: 'you', name: 'You', initials: 'YO', tone: 'accent' }
+  if (id === 'evelyn') return { id: 'evelyn', name: 'Evelyn R.', initials: 'ER', tone: 'team' }
   return state.members.find(m => m.id === id) ?? { id, name: id, initials: '?', tone: 'neutral' }
 }
 
@@ -137,8 +138,8 @@ export function weeklySummary(state, now) {
   }
 }
 
-export function recentEvents(state, limit) {
-  const sorted = [...state.events].sort((a, b) => ts(b.at) - ts(a.at))
+export function recentEvents(state, limit, external = null) {
+  const sorted = [...state.events, ...(external?.events ?? [])].sort((a, b) => ts(b.at) - ts(a.at))
   return limit ? sorted.slice(0, limit) : sorted
 }
 

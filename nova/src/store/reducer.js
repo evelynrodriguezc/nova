@@ -103,6 +103,8 @@ function reduce(state, action, now) {
         if (!task) return state
         next = updateTask(next, task.id, { flagged: true, updatedAt: now })
         next = addEvent(next, { at: now, actorId: 'nova', type: 'ai', action: 'flagged at risk', target: task.title })
+      } else if (kind === 'open-link') {
+        next = addEvent(next, { at: now, actorId: action.auto ? 'nova' : 'you', type: 'github', action: 'opened', target: `${payload.target} on GitHub`, url: payload.url })
       } else if (kind === 'pause-workflow') {
         const wf = state.workflows.find(w => w.id === payload.workflowId)
         if (!wf) return state
