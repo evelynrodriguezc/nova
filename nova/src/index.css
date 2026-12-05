@@ -52,7 +52,6 @@
   --font-sans: 'Geist', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-voice: 'Instrument Serif', Georgia, serif;
 
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
@@ -103,12 +102,12 @@
     line-height: 1;
   }
 
-  /* Nova's voice: whenever the system speaks, it speaks in italic serif. */
+  /* Nova's voice: the display face at full width and light weight, against the team's heavy condensed numbers. */
   .voice {
-    font-family: var(--font-voice);
-    font-style: italic;
+    font-family: var(--font-display);
+    font-stretch: 100%;
     font-weight: 400;
-    letter-spacing: -0.005em;
+    letter-spacing: -0.015em;
   }
 
   /* Section numerals: condensed, oversized, printed faintly behind the title. */
