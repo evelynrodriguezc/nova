@@ -9,7 +9,7 @@ import { HOUR, DAY } from '../lib/format.js'
  * reviewer, three batchable writing tasks, a migration task due tomorrow, and
  * a noisy automation.
  */
-export const SEED_VERSION = 1
+export const SEED_VERSION = 2
 
 export function createSeed(now = Date.now()) {
   const ago = (hours) => new Date(now - hours * HOUR).toISOString()
@@ -47,7 +47,7 @@ export function createSeed(now = Date.now()) {
     ['notion', 'Inventory Confluence spaces', 'tom', 'done', 2, ['ops'], null, 15],
     ['notion', 'Map page hierarchy', 'tom', 'done', 3, ['ops'], null, 4],
     ['notion', 'Export engineering wiki', 'priya', 'done', 5, ['ops', 'code'], null, 6],
-    ['notion', 'Migrate engineering wiki', 'priya', 'in-progress', 8, ['ops', 'code'], 1, 0.5],
+    ['notion', 'Migrate engineering wiki', 'priya', 'in-progress', 8, ['ops', 'code'], 0.7, 0.5],
     ['notion', 'Migrate design docs', 'marcus', 'todo', 5, ['ops'], 6, 2],
     ['notion', 'Redirect old links', 'ana', 'todo', 3, ['code'], 8, 3],
     // API Rate Limiting — 34%
@@ -133,15 +133,15 @@ export function createSeed(now = Date.now()) {
     },
   ]
 
-  // Hand-written feed events. Task completions are added below from the task list.
+  // The week before a ship. Specific on purpose: a quoted comment, a merged PR number, one human mistake.
   const events = [
-    { id: 'e-pr', at: ago(0.3), actorId: 'priya', type: 'code', action: 'merged', target: 'feat/new-onboarding into main' },
-    { id: 'e-comment', at: ago(0.4), actorId: 'marcus', type: 'comment', action: 'commented on', target: 'Design system v3 spec' },
-    { id: 'e-ai-assign', at: ago(0.6), actorId: 'nova', type: 'ai', action: 'auto-assigned', target: 'Critical bug #1204 to Priya S.' },
-    { id: 'e-wf', at: ago(2), actorId: 'tom', type: 'workflow', action: 'created workflow', target: 'Weekly Digest Automation' },
-    { id: 'e-sprint', at: ago(3), actorId: 'sarah', type: 'project', action: 'kicked off', target: 'Sprint 12 — Engineering' },
-    { id: 'e-ai-handoff', at: ago(4), actorId: 'nova', type: 'ai', action: 'resolved', target: '3 stalled handoffs across Engineering' },
-    { id: 'e-ship', at: ago(5), actorId: 'ana', type: 'code', action: 'shipped', target: 'rate limit middleware to staging' },
+    { id: 'e-pr', at: ago(0.3), actorId: 'priya', type: 'code', action: 'merged', target: '#412 fix/redirect-map into main' },
+    { id: 'e-comment', at: ago(0.4), actorId: 'marcus', type: 'comment', action: 'commented on Design review:', target: '"can\u2019t get to this until the icon set is out, sorry"' },
+    { id: 'e-ai-flag', at: ago(0.6), actorId: 'nova', type: 'ai', action: 'flagged', target: 'Icon set v2 as blocking the design review' },
+    { id: 'e-tom', at: ago(1.5), actorId: 'tom', type: 'task', action: 'moved back to todo', target: 'Rate limiting docs — scope changed' },
+    { id: 'e-wf', at: ago(2), actorId: 'tom', type: 'workflow', action: 'created workflow', target: 'Weekly Digest' },
+    { id: 'e-sprint', at: ago(3), actorId: 'sarah', type: 'project', action: 'set ship date', target: 'Confluence → Notion · tomorrow 9am' },
+    { id: 'e-ship', at: ago(5), actorId: 'ana', type: 'code', action: 'deployed', target: 'rate limit middleware to staging' },
   ]
 
   for (const t of tasks) {
@@ -158,5 +158,6 @@ export function createSeed(now = Date.now()) {
     workflows,
     events,
     insights: { dismissed: {}, applied: [] },
+    clock: { offsetMs: 0 },
   }
 }

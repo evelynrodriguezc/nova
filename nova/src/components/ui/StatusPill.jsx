@@ -1,6 +1,6 @@
 const STYLES = {
-  'on-track': { cls: 'text-ok', label: 'on track' },
-  'at-risk': { cls: 'text-warn', label: 'at risk' },
+  'on-track': { cls: 'text-team', label: 'on track' },
+  'at-risk': { cls: 'text-accent-fg', label: 'at risk' },
   done: { cls: 'text-fg-subtle', label: 'done' },
 }
 

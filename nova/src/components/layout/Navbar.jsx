@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useTheme } from '../../theme/useTheme'
 import Button from '../ui/Button'
+import Star from '../ui/Star'
 
-const logoSrc = '/favicon.svg'
 export const REPO_URL = 'https://github.com/evelynrodriguezc/nova'
 
 const NAV_LINKS = [
@@ -56,7 +56,7 @@ export default function Navbar() {
       <div className="max-w-6xl mx-auto px-5 sm:px-6 h-[56px] flex items-center justify-between md:grid md:grid-cols-[1fr_auto_1fr] md:gap-8">
 
         <a href="#top" className="flex items-center gap-2.5">
-          <img src={logoSrc} alt="" className="w-6 h-6 shrink-0" />
+          <Star size={18} idle className="text-accent-fg" />
           <span className="text-[15px] font-semibold tracking-tight text-fg">Nova</span>
         </a>
 

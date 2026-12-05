@@ -3,9 +3,9 @@ import SectionHeader from '../ui/SectionHeader'
 import StatusPill from '../ui/StatusPill'
 import Avatar from '../ui/Avatar'
 import { useWorkspace } from '../../store/useWorkspace'
-import { useToast } from '../ui/toast/useToast'
 import { projectsWithProgress, memberById, openTasks } from '../../store/selectors'
 import { formatRelative, formatDate, DAY } from '../../lib/format'
+import { useAnimatedNumber, useFlash } from '../../lib/useAnimatedNumber'
 
 const FILTERS = [
   { key: 'all', label: 'All' },
@@ -14,51 +14,55 @@ const FILTERS = [
   { key: 'done', label: 'Done' },
 ]
 
-const BAR_TONE = { accent: 'var(--accent-fg)', warn: 'var(--warn)', ok: 'var(--ok)' }
+const BAR = { 'on-track': 'var(--team)', 'at-risk': 'var(--accent-fg)', done: 'var(--fg-subtle)' }
 
-function TaskRow({ task, state, now, onComplete }) {
+function TaskRow({ task, state, now, completing, onComplete }) {
   const owner = memberById(state, task.assigneeId)
   const due = task.dueAt ? new Date(task.dueAt).getTime() - now : null
   const dueLabel = due == null ? null : due < 0 ? 'overdue' : due < DAY ? 'due today' : `due ${formatDate(task.dueAt)}`
-  const dueTone = due != null && due < DAY ? 'text-warn' : 'text-fg-subtle'
+  const dueTone = due != null && due < DAY ? 'text-accent-fg' : 'text-fg-subtle'
+  const on = completing === task.id
   return (
-    <li className="rise flex items-center gap-3 py-2.5 pl-1 sm:pl-2">
-      <button
-        onClick={() => onComplete(task)}
-        aria-label={`Mark "${task.title}" done`}
-        className="w-[18px] h-[18px] rounded-full border border-fg-subtle/60 hover:border-accent-fg hover:bg-accent-soft transition-colors shrink-0 group flex items-center justify-center"
-      >
-        <svg viewBox="0 0 16 16" width="12" height="12" fill="none" className="opacity-0 group-hover:opacity-100" aria-hidden="true">
-          <path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="var(--accent-fg)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </button>
-      <span className="text-[14px] text-fg flex-1 min-w-0 truncate">
-        {task.title}
-        {task.flagged && <span className="ml-2 font-mono text-[11px] text-warn">flagged</span>}
-      </span>
-      <span className="font-mono text-[11px] text-fg-subtle hidden sm:inline">{task.status.replace('-', ' ')}</span>
-      {dueLabel && <span className={`font-mono text-[11px] ${dueTone} hidden sm:inline`}>{dueLabel}</span>}
-      <Avatar member={owner} size="xs" />
+    <li className="row-wrap" data-leaving={on && task.status === 'done' ? 'true' : undefined}>
+      <div>
+        <div className="flex items-center gap-3 py-2.5 pl-1 sm:pl-2">
+          <button
+            onClick={() => onComplete(task)}
+            aria-label={`Mark "${task.title}" done`}
+            className={`w-[18px] h-[18px] rounded-full border transition-all duration-200 shrink-0 flex items-center justify-center active:scale-90 ${on ? 'bg-accent border-accent' : 'border-fg-subtle/60 hover:border-accent-fg'}`}
+            style={{ transitionTimingFunction: 'var(--settle)' }}
+          >
+            <svg viewBox="0 0 16 16" width="12" height="12" fill="none" aria-hidden="true">
+              <path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="check-draw" data-on={on ? 'true' : 'false'} />
+            </svg>
+          </button>
+          <span className="strike text-[14px] text-fg flex-1 min-w-0 truncate" data-on={on ? 'true' : 'false'}>
+            {task.title}
+            {task.flagged && <span className="ml-2 font-mono text-[12px] text-accent-fg">flagged</span>}
+          </span>
+          <span className="font-mono text-[12px] text-fg-subtle hidden sm:inline">{task.status.replace('-', ' ')}</span>
+          {dueLabel && <span className={`font-mono text-[12px] ${dueTone} hidden sm:inline`}>{dueLabel}</span>}
+          <Avatar member={owner} size="xs" />
+        </div>
+      </div>
     </li>
   )
 }
 
-function ProjectRow({ project, state, now, expanded, onToggle, onComplete }) {
+function ProjectRow({ project, state, now, expanded, onToggle, completing, onComplete }) {
   const tasks = state.tasks.filter(t => t.projectId === project.id)
   const done = tasks.filter(t => t.status === 'done').length
   const open = tasks.filter(t => t.status !== 'done')
   const owners = [...new Set(open.map(t => t.assigneeId))].slice(0, 4).map(id => memberById(state, id))
+  const pct = useAnimatedNumber(project.progress)
+  const flash = useFlash(project.progress)
 
   return (
-    <li className="relative">
-      <button
-        onClick={onToggle}
-        aria-expanded={expanded}
-        className="w-full text-left py-7 group"
-      >
+    <li className="border-b border-line">
+      <button onClick={onToggle} aria-expanded={expanded} className="w-full text-left py-7 group">
         <div className="flex items-start sm:items-center gap-4">
           <div className="flex-1 min-w-0">
-            <p className="font-display text-[22px] sm:text-[24px] font-semibold tracking-[-0.015em] leading-tight text-fg group-hover:text-accent-fg transition-colors">
+            <p className="font-display text-[22px] sm:text-[24px] font-semibold tracking-[-0.015em] leading-tight text-fg transition-transform duration-150 group-hover:translate-x-0.5">
               {project.name}
             </p>
             <div className="flex items-center gap-3 mt-1.5 font-mono text-[12px] text-fg-subtle tabular-nums">
@@ -71,15 +75,12 @@ function ProjectRow({ project, state, now, expanded, onToggle, onComplete }) {
               )}
             </div>
             <div className="h-[6px] bg-surface-2 rounded-full overflow-hidden mt-4 max-w-xl">
-              <div
-                className="h-full rounded-full transition-[width] duration-500 ease-out"
-                style={{ width: `${project.progress}%`, backgroundColor: BAR_TONE[project.tone] ?? BAR_TONE.accent }}
-              />
+              <div className="h-full rounded-full transition-[width] duration-700" style={{ width: `${project.progress}%`, backgroundColor: BAR[project.status], transitionTimingFunction: 'var(--arrive)', transitionDelay: '120ms' }} />
             </div>
           </div>
           <div className="flex items-center gap-4 shrink-0 pt-1">
             <StatusPill status={project.status} />
-            <span className="font-display text-[22px] font-semibold tabular-nums text-fg w-14 text-right">{project.progress}<span className="text-fg-subtle text-[14px]">%</span></span>
+            <span className={`num text-[34px] text-fg w-16 text-right ${flash}`}>{pct}<span className="text-[16px] text-fg-subtle">%</span></span>
             <svg width="14" height="14" viewBox="0 0 12 12" fill="none" aria-hidden="true" className={`text-fg-subtle transition-transform duration-200 ${expanded ? 'rotate-90' : ''}`}>
               <path d="M4 2L8 6L4 10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
@@ -87,24 +88,24 @@ function ProjectRow({ project, state, now, expanded, onToggle, onComplete }) {
         </div>
       </button>
 
-      {expanded && (
-        <ul className="pb-5 -mt-2 divide-y divide-line-soft border-t border-line-soft">
-          {open.length === 0 ? (
-            <li className="py-3 font-mono text-[12px] text-fg-subtle">all {tasks.length} tasks done</li>
-          ) : open.map(t => <TaskRow key={t.id} task={t} state={state} now={now} onComplete={onComplete} />)}
-        </ul>
-      )}
-
-      <div className="absolute left-0 right-0 bottom-0 h-px bg-line" />
+      <div className="expand" data-open={expanded ? 'true' : 'false'} inert={!expanded}>
+        <div>
+          <ul className="pb-5 -mt-2 divide-y divide-line-soft border-t border-line-soft">
+            {open.length === 0 ? (
+              <li className="py-3 font-mono text-[12px] text-fg-subtle">all {tasks.length} tasks done</li>
+            ) : open.map(t => <TaskRow key={t.id} task={t} state={state} now={now} completing={completing} onComplete={onComplete} />)}
+          </ul>
+        </div>
+      </div>
     </li>
   )
 }
 
 export default function Dashboard() {
-  const { state, dispatch, now } = useWorkspace()
-  const toast = useToast()
+  const { state, act, now } = useWorkspace()
   const [filter, setFilter] = useState('all')
   const [expanded, setExpanded] = useState(() => state.projects[0]?.id ?? null)
+  const [completing, setCompleting] = useState(null)
 
   const projects = projectsWithProgress(state, now).filter(p =>
     filter === 'all' ? true : filter === 'active' ? p.status !== 'done' : p.status === filter,
@@ -113,51 +114,40 @@ export default function Dashboard() {
   const lastUpdate = state.events[0]?.at
 
   const complete = (task) => {
-    dispatch({ type: 'task/complete', id: task.id })
-    toast(`Completed: ${task.title}`)
+    if (completing) return
+    setCompleting(task.id)
+    setTimeout(() => {
+      act({ type: 'task/complete', id: task.id }, `Completed ${task.title}`)
+      setTimeout(() => setCompleting(null), 350)
+    }, 520)
   }
 
   return (
-    <section id="projects" className="py-16 sm:py-24 px-5 sm:px-6 border-b border-line">
+    <section id="projects" className="py-10 sm:py-14 px-5 sm:px-6 border-b border-line">
       <div className="max-w-6xl mx-auto">
         <SectionHeader
           index="01"
-          label="Projects"
           title="What's moving, what's stuck"
           lede="Tick a task. Every number on the page moves."
           meta={`${doneCount} done · ${openTasks(state).length} open · updated ${lastUpdate ? formatRelative(lastUpdate, now) : '—'}`}
         />
 
-        {/* Project list: open rows, progress along the bottom edge */}
         <div className="flex items-baseline justify-between gap-4 border-b border-line pb-3">
           <p className="font-mono text-[12px] text-fg-subtle">{projects.length} {projects.length === 1 ? 'project' : 'projects'}</p>
-          <div className="flex items-center gap-4" role="group" aria-label="Filter projects">
+          <div className="flex items-center gap-5" role="group" aria-label="Filter projects">
             {FILTERS.map(f => (
-              <button
-                key={f.key}
-                onClick={() => setFilter(f.key)}
-                aria-pressed={filter === f.key}
-                className={`font-mono text-[12px] transition-colors ${filter === f.key ? 'text-fg underline underline-offset-[6px] decoration-accent-fg' : 'text-fg-subtle hover:text-fg'}`}
-              >
+              <button key={f.key} onClick={() => setFilter(f.key)} aria-pressed={filter === f.key} data-on={filter === f.key}
+                className={`link-draw font-mono text-[12px] transition-colors ${filter === f.key ? 'text-fg' : 'text-fg-subtle hover:text-fg'}`}>
                 {f.label}
               </button>
             ))}
           </div>
         </div>
         <ul>
-          {projects.length === 0 && (
-            <li className="py-10 text-center font-mono text-[12px] text-fg-subtle">no projects match</li>
-          )}
+          {projects.length === 0 && <li className="py-10 text-center font-mono text-[12px] text-fg-subtle">no projects match</li>}
           {projects.map(p => (
-            <ProjectRow
-              key={p.id}
-              project={p}
-              state={state}
-              now={now}
-              expanded={expanded === p.id}
-              onToggle={() => setExpanded(expanded === p.id ? null : p.id)}
-              onComplete={complete}
-            />
+            <ProjectRow key={p.id} project={p} state={state} now={now} expanded={expanded === p.id}
+              onToggle={() => setExpanded(expanded === p.id ? null : p.id)} completing={completing} onComplete={complete} />
           ))}
         </ul>
       </div>

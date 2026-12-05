@@ -1,43 +1,40 @@
-import Panel, { PanelHeader } from '../ui/Panel'
+import { useEffect, useState } from 'react'
 import Star from '../ui/Star'
 import { useWorkspace } from '../../store/useWorkspace'
-import { useToast } from '../ui/toast/useToast'
 import { RULE_COUNT } from '../../insights/rules'
+import { memberById } from '../../store/selectors'
+import { formatClock, formatRelative, DAY } from '../../lib/format'
+import { useFlash } from '../../lib/useAnimatedNumber'
 
-const TONE_DOT = {
-  accent: 'bg-accent-fg',
-  warn: 'bg-warn',
-  muted: 'bg-fg-subtle',
-  danger: 'bg-danger',
+function CheckedAgo({ since }) {
+  const [t, setT] = useState(() => Date.now())
+  useEffect(() => {
+    const id = setInterval(() => setT(Date.now()), 1000)
+    return () => clearInterval(id)
+  }, [])
+  const s = Math.max(0, Math.round((Math.max(t, since) - since) / 1000))
+  return <span className="tabular-nums">checked {s < 2 ? 'just now' : `${s}s ago`}</span>
 }
 
-function InsightRow({ insight, onApply, onDismiss }) {
+function InsightRow({ insight, index, leaving, onApply, onDismiss }) {
   return (
-    <li className="rise px-4 sm:px-5 py-4">
-      <div className="flex items-center justify-between gap-3 mb-1.5">
-        <span className="inline-flex items-center gap-2 font-mono text-[12px] text-fg-subtle">
-          <span className={`w-1.5 h-1.5 rounded-full ${TONE_DOT[insight.tone] ?? TONE_DOT.muted}`} />
-          {insight.category}
-        </span>
-        <span className="font-mono text-[12px] text-fg-subtle tabular-nums" title="Confidence, from the evidence below">
-          {insight.confidence}%
-        </span>
-      </div>
-      <p className="text-[15px] font-medium text-fg leading-snug">{insight.title}</p>
-      <p className="text-[13px] text-fg-muted leading-relaxed mt-1">{insight.description}</p>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mt-3">
-        <div className="flex flex-wrap gap-1.5">
-          {insight.evidence.map(e => (
-            <span key={e} className="font-mono text-[11px] px-1.5 py-0.5 rounded-sm bg-surface-2 text-fg-muted border border-line-soft">{e}</span>
-          ))}
-        </div>
-        <div className="ml-auto flex items-center gap-3">
-          {insight.action && (
-            <button onClick={() => onApply(insight)} className="text-[13px] font-medium text-accent-fg hover:underline underline-offset-4">
-              {insight.action.label}
-            </button>
-          )}
-          <button onClick={() => onDismiss(insight)} className="text-[13px] text-fg-subtle hover:text-fg-muted">Dismiss</button>
+    <li className="row-wrap" data-leaving={leaving ? 'true' : undefined}>
+      <div>
+        <div className="rise grid grid-cols-[1fr_auto] gap-x-6 py-5" style={{ '--i': index + 1 }}>
+          <div className="min-w-0">
+            <p className="font-mono text-[12px] text-fg-subtle">{insight.category.toLowerCase()}</p>
+            <p className="voice text-[22px] sm:text-[24px] leading-[1.15] text-fg mt-1">{insight.title}</p>
+            <p className="font-mono text-[12px] text-fg-muted mt-2">{insight.evidence.join(' · ')}</p>
+            <div className="flex items-center gap-5 mt-3 text-[14px]">
+              {insight.action && (
+                <button onClick={() => onApply(insight)} className="link-draw text-accent-fg font-medium">
+                  {insight.action.label}
+                </button>
+              )}
+              <button onClick={() => onDismiss(insight)} className="link-draw text-fg-subtle hover:text-fg-muted">Dismiss</button>
+            </div>
+          </div>
+          <span className="num text-[34px] text-fg-subtle pt-1" title="confidence">{insight.confidence}<span className="text-[16px]">%</span></span>
         </div>
       </div>
     </li>
@@ -45,54 +42,68 @@ function InsightRow({ insight, onApply, onDismiss }) {
 }
 
 export default function BriefPanel({ limit = 4 }) {
-  const { state, dispatch, insights } = useWorkspace()
-  const toast = useToast()
+  const { state, act, insights, now, lastRun, simulated } = useWorkspace()
+  const [leaving, setLeaving] = useState(null)
+  const flash = useFlash(insights.length)
 
-  const apply = (insight) => {
-    dispatch({ type: 'insight/apply', insight })
-    toast(`Applied: ${insight.action.label}`)
+  const leaveThen = (insight, action, label) => {
+    setLeaving(insight.id)
+    setTimeout(() => { setLeaving(null); act(action, label) }, 300)
   }
-  const dismiss = (insight) => {
-    dispatch({ type: 'insight/dismiss', key: insight.key })
-    toast('Dismissed for 7 days')
-  }
+  const apply = (i) => leaveThen(i, { type: 'insight/apply', insight: i }, i.action.label)
+  const dismiss = (i) => leaveThen(i, { type: 'insight/dismiss', key: i.key }, 'Dismissed for 7 days')
 
   const shown = insights.slice(0, limit)
   const hidden = insights.length - shown.length
+  const cleared = insights.length === 0 && state.insights.applied.length > 0
+  const latest = state.events[0]
+  const actor = latest ? memberById(state, latest.actorId) : null
 
   return (
-    <Panel className="overflow-hidden">
-      <PanelHeader>
-        <span className="inline-flex items-center gap-2 text-sm font-medium text-fg">
-          <Star size={13} className="text-accent-fg" />
+    <div className="border-l border-line pl-6 sm:pl-8">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pb-4 border-b border-line">
+        <span className="inline-flex items-center gap-2.5 text-[15px] font-medium text-fg">
+          <Star size={14} idle pulse={lastRun} className="text-accent-fg" />
           Today's brief
+          <span className={`num text-[15px] text-fg-subtle ${flash}`}>{insights.length}</span>
         </span>
-        <span className="font-mono text-[12px] text-fg-subtle tabular-nums">
-          {insights.length} {insights.length === 1 ? 'signal' : 'signals'} · {RULE_COUNT} rules · {state.tasks.length} tasks
+        <span className="font-mono text-[12px] text-fg-subtle flex items-center gap-3">
+          <span>{formatClock(now)}{simulated ? ' · simulated' : ''}</span>
+          <button onClick={() => act({ type: 'clock/advance', ms: DAY }, 'Advanced one day')} className="link-draw text-fg-muted hover:text-fg" title="Age the workspace by one day (d)">+1 day</button>
+          {simulated && <button onClick={() => act({ type: 'clock/reset' }, 'Back to today')} className="link-draw text-fg-muted hover:text-fg">today</button>}
         </span>
-      </PanelHeader>
+      </div>
 
       {shown.length === 0 ? (
-        <div className="px-5 py-10 text-center">
-          <Star size={18} className="text-fg-subtle mx-auto mb-3" />
-          <p className="text-sm font-medium text-fg">Nothing at risk right now.</p>
-          <p className="text-[13px] text-fg-muted mt-1">
-            Nova checked {RULE_COUNT} rules across {state.tasks.length} tasks and {state.workflows.length} automations.
+        <div className="py-12">
+          <p className="voice text-[26px] text-fg leading-tight max-w-sm">
+            {cleared ? 'You cleared the week. The migration ships.' : 'Nothing is going to slip. Nova checked.'}
           </p>
-          <button onClick={() => { dispatch({ type: 'reset' }); toast('Demo data reset') }} className="mt-4 text-[13px] font-medium text-accent-fg hover:underline underline-offset-4">
-            Reset demo data
-          </button>
+          <p className="font-mono text-[12px] text-fg-subtle mt-3">
+            {RULE_COUNT} rules · {state.tasks.length} tasks · {state.workflows.length} automations ·{' '}
+            <button onClick={() => act({ type: 'clock/advance', ms: DAY }, 'Advanced one day')} className="link-draw text-fg-muted">+1 day</button>
+            {' '}· <button onClick={() => act({ type: 'reset' }, 'Demo reset')} className="link-draw text-fg-muted">reset</button>
+          </p>
         </div>
       ) : (
         <ul className="divide-y divide-line-soft">
-          {shown.map(i => <InsightRow key={i.id} insight={i} onApply={apply} onDismiss={dismiss} />)}
+          {shown.map((i, idx) => (
+            <InsightRow key={i.id} insight={i} index={idx} leaving={leaving === i.id} onApply={apply} onDismiss={dismiss} />
+          ))}
         </ul>
       )}
 
-      <div className="px-4 sm:px-5 py-2.5 border-t border-line-soft flex items-center justify-between font-mono text-[11px] text-fg-subtle">
-        <span>runs in your browser · nothing leaves this page</span>
-        {hidden > 0 && <span>+{hidden} more</span>}
+      <div className="pt-4 border-t border-line font-mono text-[12px] text-fg-subtle flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        {latest ? (
+          <span key={latest.id} className="rise min-w-0 truncate">
+            <span className="text-fg-muted">{actor.name}</span> {latest.action} {latest.target} · {formatRelative(latest.at, now)}
+          </span>
+        ) : <span />}
+        <span className="flex items-center gap-3 shrink-0">
+          {hidden > 0 && <span>+{hidden} more</span>}
+          <CheckedAgo since={lastRun} />
+        </span>
       </div>
-    </Panel>
+    </div>
   )
 }

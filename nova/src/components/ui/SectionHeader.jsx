@@ -1,15 +1,13 @@
-/** Numbered section header: mono index on the left, display title, optional live meta on the right. */
-export default function SectionHeader({ index, label, title, lede, meta }) {
+/** Section header: oversized condensed numeral printed behind the title, display title, live meta on the right. */
+export default function SectionHeader({ index, title, lede, meta }) {
   return (
-    <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
-      <div>
-        <p className="font-mono text-[12px] text-fg-subtle mb-3 tracking-wide">
-          {index} <span className="mx-1.5 text-line">/</span> {label}
-        </p>
-        <h2 className="font-display text-[28px] sm:text-[34px] font-semibold tracking-[-0.02em] leading-[1.05] text-fg">{title}</h2>
+    <div className="relative flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10 pt-14">
+      <span aria-hidden="true" className="section-num absolute left-[-6px] top-0">{index}</span>
+      <div className="relative">
+        <h2 className="font-display text-[30px] sm:text-[36px] font-semibold tracking-[-0.02em] leading-[1.05] text-fg">{title}</h2>
         {lede && <p className="text-fg-muted mt-2 max-w-lg text-[15px] leading-relaxed">{lede}</p>}
       </div>
-      {meta && <p className="font-mono text-[12px] text-fg-subtle whitespace-nowrap md:pb-1">{meta}</p>}
+      {meta && <p className="relative font-mono text-[12px] text-fg-subtle whitespace-nowrap md:pb-1">{meta}</p>}
     </div>
   )
 }

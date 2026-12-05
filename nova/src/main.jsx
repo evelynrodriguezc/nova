@@ -9,11 +9,11 @@ import { ToastProvider } from './components/ui/toast/ToastProvider.jsx'
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <ThemeProvider>
-      <WorkspaceProvider>
-        <ToastProvider>
+      <ToastProvider>
+        <WorkspaceProvider>
           <App />
-        </ToastProvider>
-      </WorkspaceProvider>
+        </WorkspaceProvider>
+      </ToastProvider>
     </ThemeProvider>
   </StrictMode>,
 )

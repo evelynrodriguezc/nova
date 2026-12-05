@@ -23,11 +23,18 @@ function shortName(state, id) {
 }
 
 export function reducer(state, action) {
-  const now = new Date().toISOString()
+  // Everything is stamped with the workspace clock, which may be advanced by the visitor.
+  const now = new Date(Date.now() + (state.clock?.offsetMs ?? 0)).toISOString()
 
   switch (action.type) {
     case 'reset':
       return createSeed()
+
+    case 'clock/advance':
+      return { ...state, clock: { offsetMs: (state.clock?.offsetMs ?? 0) + action.ms } }
+
+    case 'clock/reset':
+      return { ...state, clock: { offsetMs: 0 } }
 
     case 'workflow/toggle': {
       const wf = state.workflows.find(w => w.id === action.id)

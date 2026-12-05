@@ -7,13 +7,18 @@ export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([])
   const timers = useRef(new Map())
 
-  const dismiss = useCallback((id) => {
+  const remove = useCallback((id) => {
     setToasts(list => list.filter(t => t.id !== id))
-    clearTimeout(timers.current.get(id))
     timers.current.delete(id)
   }, [])
 
-  const toast = useCallback((message, { duration = 3200 } = {}) => {
+  const dismiss = useCallback((id) => {
+    clearTimeout(timers.current.get(id))
+    setToasts(list => list.map(t => (t.id === id ? { ...t, leaving: true } : t)))
+    timers.current.set(id, setTimeout(() => remove(id), 160))
+  }, [remove])
+
+  const toast = useCallback((message, { duration = 4200 } = {}) => {
     const id = ++nextId
     setToasts(list => [...list.slice(-2), { id, message }])
     timers.current.set(id, setTimeout(() => dismiss(id), duration))
@@ -22,14 +27,12 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={toast}>
       {children}
-      <div
-        aria-live="polite"
-        className="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 items-end pointer-events-none"
-      >
+      <div aria-live="polite" className="fixed bottom-5 left-5 right-5 sm:left-auto z-[60] flex flex-col gap-2 items-end pointer-events-none">
         {toasts.map(t => (
           <div
             key={t.id}
-            className="pointer-events-auto flex items-center gap-3 bg-fg text-canvas text-sm font-medium px-4 py-2.5 rounded-md shadow-lg max-w-sm"
+            data-state={t.leaving ? 'leaving' : 'in'}
+            className="toast pointer-events-auto flex items-center gap-3 bg-fg text-canvas font-mono text-[12px] px-4 py-2.5 rounded-md shadow-lg max-w-md"
           >
             <span className="w-1.5 h-1.5 rounded-full bg-accent-fg shrink-0" />
             <span>{t.message}</span>

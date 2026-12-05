@@ -4,7 +4,7 @@ export const STORAGE_KEY = 'nova:v1'
 
 // Bump SEED_VERSION and add a step here when the shape changes.
 const migrations = {
-  // 1: (data) => data,
+  2: (data) => ({ ...data, clock: data.clock ?? { offsetMs: 0 } }),
 }
 
 export function loadWorkspace() {

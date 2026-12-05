@@ -34,3 +34,13 @@ export function daysBetween(aIso, bIso) {
 }
 
 export { MIN, HOUR, DAY }
+
+const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine']
+export function numberWord(n) {
+  return n < WORDS.length ? WORDS[n] : String(n)
+}
+
+export function formatClock(now) {
+  const d = new Date(now)
+  return d.toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).replace(',', ' ·')
+}

@@ -1,26 +1,22 @@
 const TONES = {
-  accent: 'bg-accent-soft text-accent-fg',
-  ok: 'bg-ok-soft text-ok',
-  warn: 'bg-warn-soft text-warn',
-  danger: 'bg-danger-soft text-danger',
-  neutral: 'bg-surface-2 text-fg-muted',
+  team: 'bg-team-soft text-team',
   nova: 'bg-accent text-white',
+  you: 'bg-accent-soft text-accent-fg',
 }
 
 const SIZES = {
-  xs: 'w-6 h-6 text-[9px]',
-  sm: 'w-6 h-6 text-[11px]',
-  md: 'w-8 h-8 text-xs',
-  lg: 'w-9 h-9 text-xs',
+  xs: 'w-6 h-6 text-[10px]',
+  md: 'w-8 h-8 text-[11px]',
 }
 
 export default function Avatar({ member, size = 'md', className = '' }) {
+  const tone = member.id === 'nova' ? 'nova' : member.id === 'you' ? 'you' : 'team'
   return (
-    <div
-      className={`${SIZES[size]} rounded-full ${TONES[member.tone] ?? TONES.neutral} flex items-center justify-center font-bold shrink-0 ${className}`}
+    <span
+      className={`${SIZES[size]} rounded-full ${TONES[tone]} inline-flex items-center justify-center font-mono font-medium shrink-0 ${className}`}
       aria-hidden="true"
     >
       {member.initials}
-    </div>
+    </span>
   )
 }
