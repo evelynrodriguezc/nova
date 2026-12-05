@@ -5,6 +5,7 @@ import { useWorkspace } from '../../store/useWorkspace'
 import { RULE_COUNT } from '../../insights/rules'
 import { memberById } from '../../store/selectors'
 import { formatClock, formatRelative, DAY } from '../../lib/format'
+import { isGithubUrl } from '../../github/client'
 
 function CheckedAgo({ since }) {
   const [t, setT] = useState(() => Date.now())
@@ -104,7 +105,7 @@ export default function BriefPanel({ limit = 4 }) {
     setTimeout(() => { setLeaving(null); act(action, label) }, 340)
   }
   const apply = (i) => {
-    if (i.action.kind === 'open-link') window.open(i.action.payload.url, '_blank', 'noopener')
+    if (i.action.kind === 'open-link' && isGithubUrl(i.action.payload.url)) window.open(i.action.payload.url, '_blank', 'noopener,noreferrer')
     leaveThen(i, { type: 'insight/apply', insight: i }, i.action.label)
   }
   const dismiss = (i) => leaveThen(i, { type: 'insight/dismiss', key: i.key }, 'Dismissed for 7 days')

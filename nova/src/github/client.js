@@ -9,6 +9,12 @@ const API = 'https://api.github.com'
 
 const headers = { Accept: 'application/vnd.github+json' }
 
+/** Only ever open or link to github.com; API data is trusted, but this costs nothing. */
+export function isGithubUrl(url) {
+  try { return new URL(url).origin === 'https://github.com' } catch { return false }
+}
+const safeUrl = (url) => (isGithubUrl(url) ? url : undefined)
+
 export class GithubError extends Error {
   constructor(status, message) { super(message); this.status = status }
 }
@@ -70,9 +76,9 @@ function mapEvents(raw) {
       seen.set(key, ev)
       out.push(ev)
     } else if (e.type === 'IssueCommentEvent') {
-      out.push({ id: `gh-${e.id}`, at: e.created_at, actorId: `gh:${e.actor.login}`, type: 'github', action: 'commented on', target: `#${e.payload.issue.number} in ${repo}`, url: e.payload.issue.html_url })
+      out.push({ id: `gh-${e.id}`, at: e.created_at, actorId: `gh:${e.actor.login}`, type: 'github', action: 'commented on', target: `#${e.payload.issue.number} in ${repo}`, url: safeUrl(e.payload.issue.html_url) })
     } else if (e.type === 'PullRequestEvent') {
-      out.push({ id: `gh-${e.id}`, at: e.created_at, actorId: `gh:${e.actor.login}`, type: 'github', action: `${e.payload.action} pull request`, target: `#${e.payload.number} in ${repo}`, url: e.payload.pull_request.html_url })
+      out.push({ id: `gh-${e.id}`, at: e.created_at, actorId: `gh:${e.actor.login}`, type: 'github', action: `${e.payload.action} pull request`, target: `#${e.payload.number} in ${repo}`, url: safeUrl(e.payload.pull_request.html_url) })
     } else if (e.type === 'CreateEvent' && e.payload.ref_type === 'repository') {
       out.push({ id: `gh-${e.id}`, at: e.created_at, actorId: `gh:${e.actor.login}`, type: 'github', action: 'created', target: repo, url })
     }
@@ -106,7 +112,7 @@ export async function fetchGithub(user = DEFAULT_USER, { force = false } = {}) {
       number: i.number,
       title: i.title,
       openedAt: i.created_at,
-      url: i.html_url,
+      url: safeUrl(i.html_url),
       draft: Boolean(i.draft),
       bot: i.user?.type === 'Bot' || /\[bot\]$/.test(i.user?.login ?? ''),
     }))
@@ -116,7 +122,7 @@ export async function fetchGithub(user = DEFAULT_USER, { force = false } = {}) {
     fetchedAt: Date.now(),
     events: mapEvents(events),
     pulls,
-    repos: repos.map(r => ({ name: r.name, pushedAt: r.pushed_at, url: r.html_url, language: r.language })),
+    repos: repos.map(r => ({ name: r.name, pushedAt: r.pushed_at, url: safeUrl(r.html_url), language: r.language })),
   }
   try { localStorage.setItem(cacheKey, JSON.stringify(data)) } catch { /* ignore */ }
   return data

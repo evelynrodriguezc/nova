@@ -5,7 +5,7 @@ import { projectsWithProgress, stats, dailySeries, memberLoad, weeklySummary, re
 import { snapshot, describeDiff } from '../store/receipt.js'
 import { formatRelative, numberWord } from '../lib/format.js'
 import { memberById } from '../store/selectors.js'
-import { normalizeUser } from '../github/client.js'
+import { normalizeUser, isGithubUrl } from '../github/client.js'
 import { DAY, HOUR } from '../lib/format.js'
 
 const NOW = Date.parse('2026-12-04T16:40:00Z')
@@ -97,6 +97,13 @@ describe('github', () => {
     expect(normalizeUser('https://github.com/torvalds/linux')).toBe('torvalds')
     expect(normalizeUser('not a user!')).toBeNull()
     expect(normalizeUser('')).toBeNull()
+  })
+
+  it('only trusts github.com links', () => {
+    expect(isGithubUrl('https://github.com/vercel/next.js/pull/1')).toBe(true)
+    expect(isGithubUrl('https://github.com.evil.io/x')).toBe(false)
+    expect(isGithubUrl('javascript:alert(1)')).toBe(false)
+    expect(isGithubUrl('http://github.com/x')).toBe(false)
   })
 
   it('turns a gh: actor id into a member', () => {
