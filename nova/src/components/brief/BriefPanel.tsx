@@ -6,8 +6,9 @@ import { RULE_COUNT } from '../../insights/rules'
 import { memberById } from '../../store/selectors'
 import { formatClock, formatRelative, DAY } from '../../lib/format'
 import { isGithubUrl } from '../../github/client'
+import type { Action, Insight } from '../../types'
 
-function CheckedAgo({ since }) {
+function CheckedAgo({ since }: { since: number }) {
   const [t, setT] = useState(() => Date.now())
   useEffect(() => {
     const id = setInterval(() => setT(Date.now()), 1000)
@@ -35,7 +36,18 @@ function Burst() {
   )
 }
 
-function InsightRow({ insight, index, open, onOpen, leaving, nudge, onApply, onDismiss }) {
+interface InsightRowProps {
+  insight: Insight
+  index: number
+  open: boolean
+  onOpen: () => void
+  leaving: boolean
+  nudge: boolean
+  onApply: (insight: Insight) => void
+  onDismiss: (insight: Insight) => void
+}
+
+function InsightRow({ insight, index, open, onOpen, leaving, nudge, onApply, onDismiss }: InsightRowProps) {
   return (
     <li className="row-wrap" data-leaving={leaving ? 'true' : undefined}>
       <div>
@@ -78,8 +90,8 @@ function InsightRow({ insight, index, open, onOpen, leaving, nudge, onApply, onD
 
 export default function BriefPanel({ limit = 4 }) {
   const { state, act, insights, now, lastRun, simulated, autopilot, setAutopilot, autoLeaving } = useWorkspace()
-  const [leaving, setLeaving] = useState(null)
-  const [open, setOpen] = useState(null)
+  const [leaving, setLeaving] = useState<string | null>(null)
+  const [open, setOpen] = useState<string | null>(null)
   const [burst, setBurst] = useState(0)
   const wasCleared = useRef(false)
   const [showAll, setShowAll] = useState(false)
@@ -102,15 +114,16 @@ export default function BriefPanel({ limit = 4 }) {
     if (!cleared) wasCleared.current = false
   }, [cleared])
 
-  const leaveThen = (insight, action, label) => {
+  const leaveThen = (insight: Insight, action: Action, label: string) => {
     setLeaving(insight.id)
     setTimeout(() => { setLeaving(null); act(action, label) }, 340)
   }
-  const apply = (i) => {
+  const apply = (i: Insight) => {
+    if (!i.action) return
     if (i.action.kind === 'open-link' && isGithubUrl(i.action.payload.url)) window.open(i.action.payload.url, '_blank', 'noopener,noreferrer')
     leaveThen(i, { type: 'insight/apply', insight: i }, i.action.label)
   }
-  const dismiss = (i) => leaveThen(i, { type: 'insight/dismiss', key: i.key }, 'Dismissed for 7 days')
+  const dismiss = (i: Insight) => leaveThen(i, { type: 'insight/dismiss', key: i.key }, 'Dismissed for 7 days')
 
   const latest = state.events[0]
   const actor = latest ? memberById(state, latest.actorId) : null
@@ -163,7 +176,7 @@ export default function BriefPanel({ limit = 4 }) {
       )}
 
       <div className="px-5 sm:px-6 py-3.5 bg-surface-2/70 font-mono text-[12px] text-fg-subtle flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        {latest ? (
+        {latest && actor ? (
           <span key={latest.id} className="rise min-w-0 truncate">
             <span className="text-fg-muted">{actor.name}</span> {latest.action} {latest.target} · {formatRelative(latest.at, now)}
           </span>

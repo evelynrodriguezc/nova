@@ -1,16 +1,17 @@
 import { useCallback, useMemo, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { ThemeContext } from './ThemeContext'
+import { ThemeContext, type Theme, type ThemeValue } from './ThemeContext'
+import type { ReactNode } from 'react'
 
 const STORAGE_KEY = 'nova:theme'
 
-function readInitialTheme() {
+function readInitialTheme(): Theme {
   // index.html already set data-theme before paint; trust it so React and DOM agree.
   const fromDom = document.documentElement.dataset.theme
   return fromDom === 'light' ? 'light' : 'dark'
 }
 
-function applyTheme(theme) {
+function applyTheme(theme: Theme): void {
   document.documentElement.dataset.theme = theme
   try {
     localStorage.setItem(STORAGE_KEY, theme)
@@ -19,14 +20,14 @@ function applyTheme(theme) {
   }
 }
 
-export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState(readInitialTheme)
+export function ThemeProvider({ children }: { children: ReactNode }) {
+  const [theme, setTheme] = useState<Theme>(readInitialTheme)
 
   const toggle = useCallback(() => {
     const swap = () => {
       flushSync(() => {
         setTheme(prev => {
-          const next = prev === 'dark' ? 'light' : 'dark'
+          const next: Theme = prev === 'dark' ? 'light' : 'dark'
           applyTheme(next)
           return next
         })
@@ -39,7 +40,7 @@ export function ThemeProvider({ children }) {
     }
   }, [])
 
-  const value = useMemo(() => ({ theme, isDark: theme === 'dark', toggle }), [theme, toggle])
+  const value = useMemo<ThemeValue>(() => ({ theme, isDark: theme === 'dark', toggle }), [theme, toggle])
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
 }

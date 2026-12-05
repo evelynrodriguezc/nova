@@ -1,24 +1,27 @@
 import { useCallback, useRef, useState } from 'react'
-import { ToastContext } from './ToastContext'
+import { ToastContext, type Toast } from './ToastContext'
+import type { ReactNode } from 'react'
+
+interface ToastItem { id: number; message: string; duration: number; leaving?: boolean }
 
 let nextId = 0
 
-export function ToastProvider({ children }) {
-  const [toasts, setToasts] = useState([])
-  const timers = useRef(new Map())
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const [toasts, setToasts] = useState<ToastItem[]>([])
+  const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>())
 
-  const remove = useCallback((id) => {
+  const remove = useCallback((id: number) => {
     setToasts(list => list.filter(t => t.id !== id))
     timers.current.delete(id)
   }, [])
 
-  const dismiss = useCallback((id) => {
+  const dismiss = useCallback((id: number) => {
     clearTimeout(timers.current.get(id))
     setToasts(list => list.map(t => (t.id === id ? { ...t, leaving: true } : t)))
     timers.current.set(id, setTimeout(() => remove(id), 160))
   }, [remove])
 
-  const toast = useCallback((message, { duration = 4200 } = {}) => {
+  const toast = useCallback<Toast>((message, { duration = 4200 } = {}) => {
     const id = ++nextId
     setToasts(list => [...list.slice(-2), { id, message, duration }])
     timers.current.set(id, setTimeout(() => dismiss(id), duration))

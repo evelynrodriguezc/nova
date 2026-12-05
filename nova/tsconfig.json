@@ -15,8 +15,7 @@
     "noUnusedParameters": true,
     "exactOptionalPropertyTypes": false,
 
-    "allowJs": true,
-    "checkJs": false,
+    "allowJs": false,
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,

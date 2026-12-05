@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { WorkspaceContext } from './WorkspaceContext'
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
+import { WorkspaceContext, type GithubStatus, type WorkspaceValue } from './WorkspaceContext'
+import type { Action, GithubData, Workspace } from '../types'
 import { reducer } from './reducer'
 import { createSeed } from './seed'
 import { loadWorkspace, saveWorkspace } from './storage'
@@ -9,7 +10,7 @@ import { snapshot, describeDiff } from './receipt'
 import { useToast } from '../components/ui/toast/useToast'
 import { fetchGithub, savedUser, saveUser, reflectUserInUrl, GithubError } from '../github/client'
 
-function init() {
+function init(): Workspace {
   const saved = loadWorkspace()
   // A visitor who never acted gets a fresh replay; one who did gets their workspace back.
   if (!saved || !saved.touched) return createSeed()
@@ -20,18 +21,18 @@ const FIRST_TICK = 3200
 const TICK = 6500
 const MAX_AUTO_DAYS = 3
 
-export function WorkspaceProvider({ children }) {
+export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, undefined, init)
   const offset = state.clock?.offsetMs ?? 0
   const now = useNow(60_000, offset)
   const toast = useToast()
   const [lastRun, setLastRun] = useState(() => Date.now())
   const [autopilot, setAutopilot] = useState(() => !(loadWorkspace()?.touched))
-  const [autoLeaving, setAutoLeaving] = useState(null)
-  const [github, setGithub] = useState(null)
+  const [autoLeaving, setAutoLeaving] = useState<string | null>(null)
+  const [github, setGithub] = useState<GithubData | null>(null)
   const [githubUser, setGithubUserState] = useState(savedUser)
   const [githubForce, setGithubForce] = useState(0)
-  const [githubStatus, setGithubStatus] = useState('loading')
+  const [githubStatus, setGithubStatus] = useState<GithubStatus>('loading')
 
   useEffect(() => {
     let alive = true
@@ -46,7 +47,7 @@ export function WorkspaceProvider({ children }) {
   }, [githubUser, githubForce])
 
   // A visitor's explicit request always re-reads, even for the same account.
-  const setGithubUser = useCallback((user) => {
+  const setGithubUser = useCallback((user: string) => {
     saveUser(user)
     reflectUserInUrl(user)
     setGithubStatus('loading')
@@ -70,9 +71,9 @@ export function WorkspaceProvider({ children }) {
   }, [])
 
   /** Dispatch and show a receipt of what changed, computed from the same selectors the page renders. */
-  const act = useCallback((action, label, { auto = false } = {}) => {
+  const act = useCallback<WorkspaceValue['act']>((action, label, { auto = false } = {}) => {
     const before = stateRef.current
-    const full = { ...action, auto }
+    const full: Action = { ...action, auto }
     const after = reducer(before, full)
     const t = Date.now() + (after.clock?.offsetMs ?? 0)
     const diff = describeDiff(snapshot(before, Date.now() + offset, github), snapshot(after, t, github))
@@ -98,11 +99,11 @@ export function WorkspaceProvider({ children }) {
   const running = autopilot && hasWork
   useEffect(() => {
     if (!running) return
-    const action = top ? { type: 'insight/apply', insight: top } : { type: 'clock/advance', ms: 86_400_000 }
-    const label = top ? top.action.label : 'A day passes'
+    const action: Action = top ? { type: 'insight/apply', insight: top } : { type: 'clock/advance', ms: 86_400_000 }
+    const label = top?.action ? top.action.label : 'A day passes'
     const delay = firstTick.current ? FIRST_TICK : TICK
     // Mark the row as leaving first so the brief collapses it, then apply.
-    let apply
+    let apply: ReturnType<typeof setTimeout> | undefined
     const id = setTimeout(() => {
       firstTick.current = false
       if (top) setAutoLeaving(top.id)
@@ -111,7 +112,7 @@ export function WorkspaceProvider({ children }) {
     return () => { clearTimeout(id); clearTimeout(apply) }
   }, [running, top, act])
 
-  const value = useMemo(
+  const value = useMemo<WorkspaceValue>(
     () => ({ state, dispatch, act, now, insights, lastRun, simulated: offset !== 0, autopilot: running, setAutopilot, autoLeaving, github, githubUser, githubStatus, setGithubUser }),
     [state, act, now, insights, lastRun, offset, running, autoLeaving, github, githubUser, githubStatus, setGithubUser],
   )

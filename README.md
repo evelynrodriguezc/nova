@@ -12,14 +12,14 @@ Nova looks at a team's tasks, code, calendars and automations together, and spot
 
 - **Today's brief.** A rules engine runs over the workspace in your browser and lists what is at risk, with the evidence it fired on, a confidence score and one action that actually changes state.
 - **Autopilot.** Left alone, Nova applies the strongest signal every few seconds, lets a day pass when the brief is clear, and stops after three simulated days. Any click or key hands control back to you.
-- **Live GitHub.** The activity feed and one rule read the public GitHub API: real pushes, real pull requests waiting for review. Type any username under the brief, or open `nova.evelynr.dev?gh=vercel`, and Nova reads that account instead. Requests go through a small read-only proxy ([`nova/api/github.js`](nova/api/github.js)) with one fine-grained token and a 15-minute CDN cache.
+- **Live GitHub.** The activity feed and one rule read the public GitHub API: real pushes, real pull requests waiting for review. Type any username under the brief, or open `nova.evelynr.dev?gh=vercel`, and Nova reads that account instead. Requests go through a small read-only proxy ([`nova/api/github.ts`](nova/api/github.ts)) with one fine-grained token and a 15-minute CDN cache.
 - **Time.** Press `d` or `+1 day` and the whole workspace ages honestly: stalled reviews get worse, deadlines pass, noisy automations go quiet, dismissals expire.
 - **⌘K.** One palette for everything on the page: apply or dismiss a signal, finish a task, pause an automation, let a day pass, switch theme, or type `gh <username>` to read another GitHub account. A native `<dialog>` and an ARIA combobox, no library.
 - **Receipts.** Every action shows what it changed, computed from the same selectors the page renders: `Reassigned · signals 5→4 · Marcus 6→5 · 1 event`.
 
 ## How the "AI" works, and doesn't
 
-There is no model. Eight deterministic rules in [`nova/src/insights/rules.js`](nova/src/insights/rules.js):
+There is no model. Eight deterministic rules in [`nova/src/insights/rules.ts`](nova/src/insights/rules.ts):
 
 | Rule | Fires when |
 |---|---|
@@ -36,7 +36,8 @@ Rules over an LLM because there is no backend to protect a key, rules are testab
 
 ## How it is built
 
-- React 19, Vite, Tailwind CSS v4. No UI library, no animation library.
+- React 19, TypeScript (strict, `noUncheckedIndexedAccess`), Vite, Tailwind CSS v4. No UI library, no animation library.
+- Domain types in [`nova/src/types.ts`](nova/src/types.ts): each insight's action is a discriminated union the reducer switches on, so a rule cannot propose an action the reducer doesn't handle.
 - One workspace state: `useReducer` + Context in [`nova/src/store`](nova/src/store). Seeded deterministically with relative timestamps, persisted to `localStorage` under a versioned envelope with migrations.
 - Every number on the page is derived from that state. Progress is counted from tasks; status comes from due dates and flags; hours saved are summed from automation run logs.
 - Motion is CSS: one spring easing, transitions on state change only. Nothing animates on scroll.
@@ -44,10 +45,11 @@ Rules over an LLM because there is no backend to protect a key, rules are testab
 
 ```
 nova/src
+  types.ts      the workspace, insights and actions
   store/        seed, reducer, selectors, storage, WorkspaceProvider, receipt
-  insights/     rules.js — the eight rules
+  insights/     rules.ts — the eight rules
   github/       read-only client for the public GitHub API
-  command/      ⌘K palette: commands.js (pure, tested) and the dialog
+  command/      ⌘K palette: commands.ts (pure, tested) and the dialog
   components/   brief, sections, layout, ui
   theme/        ThemeProvider, useTheme
 ```
@@ -60,7 +62,8 @@ pnpm install
 pnpm dev        # http://localhost:5173
 pnpm build      # production build to nova/dist
 pnpm lint
-pnpm test       # 53 Vitest tests: rules, reducer, selectors, palette, GitHub proxy
+pnpm typecheck  # tsc --noEmit, strict
+pnpm test       # 55 Vitest tests: rules, reducer, selectors, palette, GitHub proxy
 ```
 
 The rules, the reducer and the selectors are pure functions, so they are tested without a DOM: [`nova/src/__tests__`](nova/src/__tests__).

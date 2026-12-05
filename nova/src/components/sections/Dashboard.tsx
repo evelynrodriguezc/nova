@@ -8,20 +8,25 @@ import { useWorkspace } from '../../store/useWorkspace'
 import { projectsWithProgress, memberById, openTasks } from '../../store/selectors'
 import { formatRelative, formatDate, DAY } from '../../lib/format'
 import { useFlash } from '../../lib/useAnimatedNumber'
+import type { ProjectStatus, ProjectView } from '../../store/selectors'
+import type { Task, Workspace } from '../../types'
 
 const FILTERS = [
   { key: 'all', label: 'All' },
   { key: 'active', label: 'Active' },
   { key: 'at-risk', label: 'At risk' },
   { key: 'done', label: 'Done' },
-]
+] as const satisfies { key: string; label: string }[]
+type Filter = (typeof FILTERS)[number]['key']
 
-const BAR = { 'on-track': 'var(--team)', 'at-risk': 'var(--accent-fg)', done: 'var(--fg-subtle)' }
+const BAR: Record<ProjectStatus, string> = { 'on-track': 'var(--team)', 'at-risk': 'var(--accent-fg)', done: 'var(--fg-subtle)' }
 
-function TaskRow({ task, state, now, completing, onComplete }) {
+interface TaskRowProps { task: Task; state: Workspace; now: number; completing: string | null; onComplete: (task: Task) => void }
+
+function TaskRow({ task, state, now, completing, onComplete }: TaskRowProps) {
   const owner = memberById(state, task.assigneeId)
   const due = task.dueAt ? new Date(task.dueAt).getTime() - now : null
-  const dueLabel = due == null ? null : due < 0 ? 'overdue' : due < DAY ? 'due today' : `due ${formatDate(task.dueAt)}`
+  const dueLabel = due == null || !task.dueAt ? null : due < 0 ? 'overdue' : due < DAY ? 'due today' : `due ${formatDate(task.dueAt)}`
   const dueTone = due != null && due < DAY ? 'text-accent-fg' : 'text-fg-subtle'
   const on = completing === task.id
   return (
@@ -51,7 +56,9 @@ function TaskRow({ task, state, now, completing, onComplete }) {
   )
 }
 
-function ProjectRow({ project, state, now, expanded, onToggle, completing, onComplete }) {
+interface ProjectRowProps extends Omit<TaskRowProps, 'task'> { project: ProjectView; expanded: boolean; onToggle: () => void }
+
+function ProjectRow({ project, state, now, expanded, onToggle, completing, onComplete }: ProjectRowProps) {
   const tasks = state.tasks.filter(t => t.projectId === project.id)
   const done = tasks.filter(t => t.status === 'done').length
   const open = tasks.filter(t => t.status !== 'done')
@@ -103,9 +110,9 @@ function ProjectRow({ project, state, now, expanded, onToggle, completing, onCom
 
 export default function Dashboard() {
   const { state, act, now } = useWorkspace()
-  const [filter, setFilter] = useState('all')
-  const [expanded, setExpanded] = useState(() => (window.matchMedia?.("(min-width: 640px)").matches ? state.projects[0]?.id : null) ?? null)
-  const [completing, setCompleting] = useState(null)
+  const [filter, setFilter] = useState<Filter>('all')
+  const [expanded, setExpanded] = useState<string | null>(() => (window.matchMedia?.("(min-width: 640px)").matches ? state.projects[0]?.id : null) ?? null)
+  const [completing, setCompleting] = useState<string | null>(null)
 
   const projects = projectsWithProgress(state, now).filter(p =>
     filter === 'all' ? true : filter === 'active' ? p.status !== 'done' : p.status === filter,
@@ -113,7 +120,7 @@ export default function Dashboard() {
   const doneCount = state.tasks.filter(t => t.status === 'done').length
   const lastUpdate = state.events[0]?.at
 
-  const complete = (task) => {
+  const complete = (task: Task) => {
     if (completing) return
     setCompleting(task.id)
     setTimeout(() => {

@@ -1,5 +1,12 @@
 /** Pill control with a sliding thumb. */
-export default function Segmented({ options, value, onChange, label }) {
+interface SegmentedProps<K extends string> {
+  options: { key: K; label: string }[]
+  value: K
+  onChange: (key: K) => void
+  label: string
+}
+
+export default function Segmented<K extends string>({ options, value, onChange, label }: SegmentedProps<K>) {
   const n = options.length
   const idx = Math.max(0, options.findIndex(o => o.key === value))
   return (

@@ -4,17 +4,18 @@ import { useWorkspace } from '../../store/useWorkspace'
 import { weeklySummary, dailySeries } from '../../store/selectors'
 import { formatDateRange } from '../../lib/format'
 import { RULES } from '../../insights/rules'
+import type { RuleId } from '../../types'
 
-function TrendLine({ data, width = 520, height = 140 }) {
-  const lineRef = useRef(null)
+function TrendLine({ data, width = 520, height = 140 }: { data: number[]; width?: number; height?: number }) {
+  const lineRef = useRef<SVGPathElement>(null)
   const [pathLength, setPathLength] = useState(0)
   const [drawn, setDrawn] = useState(false)
   const max = Math.max(1, ...data)
   const padY = 6
-  const pts = data.map((v, i) => [(i / (data.length - 1)) * width, height - padY - (v / max) * (height - padY * 2)])
+  const pts = data.map((v, i): [number, number] => [(i / (data.length - 1)) * width, height - padY - (v / max) * (height - padY * 2)])
   const line = pts.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ')
   const area = `${line} L${width} ${height} L0 ${height}Z`
-  const [lastX, lastY] = pts[pts.length - 1]
+  const [lastX, lastY] = pts[pts.length - 1] ?? [0, 0]
 
   useEffect(() => {
     const el = lineRef.current
@@ -36,7 +37,7 @@ function TrendLine({ data, width = 520, height = 140 }) {
 
 export default function AIInsights() {
   const { state, now, insights } = useWorkspace()
-  const [openRule, setOpenRule] = useState(null)
+  const [openRule, setOpenRule] = useState<RuleId | null>(null)
   const w = weeklySummary(state, now)
   const completed = state.tasks.filter(t => t.status === 'done').map(t => t.completedAt)
   const series = dailySeries(completed, now, 7, { cumulative: true })
@@ -73,7 +74,7 @@ export default function AIInsights() {
 
           <ol className="bg-surface-2 rounded-[28px] p-2 self-start space-y-1.5">
             {RULES.map((r, i) => {
-              const n = firedByRule[r.id]
+              const n = firedByRule[r.id] ?? 0
               const open = openRule === r.id
               return (
                 <li key={r.id} className="rounded-[20px] bg-surface/55 dark:bg-surface/70 transition-colors duration-200 hover:bg-surface">
