@@ -30,11 +30,12 @@ export function WorkspaceProvider({ children }) {
   const [autoLeaving, setAutoLeaving] = useState(null)
   const [github, setGithub] = useState(null)
   const [githubUser, setGithubUserState] = useState(savedUser)
+  const [githubForce, setGithubForce] = useState(0)
   const [githubStatus, setGithubStatus] = useState('loading')
 
   useEffect(() => {
     let alive = true
-    fetchGithub(githubUser)
+    fetchGithub(githubUser, { force: githubForce > 0 })
       .then(d => { if (!alive) return; setGithub(d); setGithubStatus('ok') })
       .catch(err => {
         if (!alive) return
@@ -42,12 +43,14 @@ export function WorkspaceProvider({ children }) {
         if (githubUser !== savedUser()) return
       })
     return () => { alive = false }
-  }, [githubUser])
+  }, [githubUser, githubForce])
 
+  // A visitor's explicit request always re-reads, even for the same account.
   const setGithubUser = useCallback((user) => {
     saveUser(user)
     setGithubStatus('loading')
     setGithubUserState(user)
+    setGithubForce(n => n + 1)
   }, [])
   const firstTick = useRef(true)
   const stateRef = useRef(state)

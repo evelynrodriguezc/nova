@@ -64,20 +64,24 @@ function mapEvents(raw) {
   return out.slice(0, 12)
 }
 
-export async function fetchGithub(user = DEFAULT_USER) {
+export async function fetchGithub(user = DEFAULT_USER, { force = false } = {}) {
   const cacheKey = `nova:gh:${user.toLowerCase()}`
-  try {
-    const cached = JSON.parse(localStorage.getItem(cacheKey) ?? 'null')
-    if (cached && Date.now() - cached.fetchedAt < TTL) return cached
-  } catch { /* ignore */ }
+  if (!force) {
+    try {
+      const cached = JSON.parse(localStorage.getItem(cacheKey) ?? 'null')
+      if (cached && Date.now() - cached.fetchedAt < TTL) return cached
+    } catch { /* ignore */ }
+  }
 
   const [events, repos] = await Promise.all([
     get(`/users/${user}/events/public?per_page=30`),
     get(`/users/${user}/repos?sort=pushed&per_page=4`),
   ])
   // Oldest open pull requests first: those are the ones waiting.
+  // A rate limit here must surface as such, never as "nothing waiting".
   const pullLists = await Promise.all(
-    repos.map(r => get(`/repos/${r.full_name}/pulls?state=open&sort=created&direction=asc&per_page=10`).catch(() => [])),
+    repos.map(r => get(`/repos/${r.full_name}/pulls?state=open&sort=created&direction=asc&per_page=10`)
+      .catch(err => { if (err instanceof GithubError && err.status === 403) throw err; return [] })),
   )
   const pulls = pullLists.flat()
     .map(i => ({
