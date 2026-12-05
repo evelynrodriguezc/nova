@@ -1,4 +1,8 @@
-import { HOUR, DAY } from '../lib/format.js'
+import { HOUR, DAY } from '../lib/format'
+import type { Member, Project, Pull, Task, TaskStatus, Workflow, Workspace, WorkspaceEvent } from '../types'
+
+/** [project, title, assignee, status, points, tags, dueInDays, completedDaysAgo | updatedDaysAgo] */
+type Row = [string, string, string, TaskStatus, number, string[], number | null, number]
 
 /**
  * Deterministic demo workspace. Timestamps are relative to `now` so the data
@@ -13,12 +17,12 @@ import { HOUR, DAY } from '../lib/format.js'
  */
 export const SEED_VERSION = 3
 
-export function createSeed(now = Date.now()) {
-  const ago = (hours) => new Date(now - hours * HOUR).toISOString()
-  const daysAgo = (d) => ago(d * 24)
-  const inDays = (d) => new Date(now + d * DAY).toISOString()
+export function createSeed(now: number = Date.now()): Workspace {
+  const ago = (hours: number) => new Date(now - hours * HOUR).toISOString()
+  const daysAgo = (d: number) => ago(d * 24)
+  const inDays = (d: number) => new Date(now + d * DAY).toISOString()
 
-  const members = [
+  const members: Member[] = [
     { id: 'sarah', name: 'Sarah Kim', initials: 'SK', role: 'Product Lead', tone: 'accent', status: 'online' },
     { id: 'marcus', name: 'Marcus Reid', initials: 'MR', role: 'Design Lead', tone: 'neutral', status: 'online' },
     // planted: out at a conference from the day after tomorrow, before the quota work is due
@@ -27,7 +31,7 @@ export function createSeed(now = Date.now()) {
     { id: 'ana', name: 'Ana Costa', initials: 'AC', role: 'Engineering', tone: 'danger', status: 'offline' },
   ]
 
-  const projects = [
+  const projects: Project[] = [
     { id: 'aurora', name: 'Aurora Rebrand', tone: 'accent', createdAt: daysAgo(30) },
     { id: 'notion', name: 'Confluence → Notion', tone: 'warn', createdAt: daysAgo(21) },
     { id: 'ratelimit', name: 'API Rate Limiting', tone: 'ok', createdAt: daysAgo(14) },
@@ -35,7 +39,7 @@ export function createSeed(now = Date.now()) {
   ]
 
   // [project, title, assignee, status, points, tags, dueInDays, completedDaysAgo | updatedDaysAgo]
-  const rows = [
+  const rows: Row[] = [
     // Aurora Rebrand — 78% done, one stalled review on Marcus
     ['aurora', 'Audit current brand usage', 'marcus', 'done', 3, ['design'], null, 12],
     ['aurora', 'Define new color system', 'marcus', 'done', 5, ['design'], null, 10],
@@ -75,7 +79,7 @@ export function createSeed(now = Date.now()) {
     ['notion', 'Notion template designs', 'marcus', 'todo', 3, ['design'], 11, 3],
   ]
 
-  const tasks = rows.map(([projectId, title, assigneeId, status, points, tags, dueInDays, age], i) => ({
+  const tasks: Task[] = rows.map(([projectId, title, assigneeId, status, points, tags, dueInDays, age], i) => ({
     id: `t${i + 1}`,
     projectId,
     title,
@@ -92,16 +96,17 @@ export function createSeed(now = Date.now()) {
 
   // Sample pull requests in the team's own (fictional) repo, so the workspace can
   // reason about code and calendar together. Live GitHub data is separate.
-  const pulls = [
+  const pulls: Pull[] = [
     { id: 'pr-418', number: 418, repo: 'api', title: 'per-tenant quota store', authorId: 'ana', reviewerId: 'priya', openedAt: daysAgo(1), approved: false },
   ]
   // planted: the quota config looks fine on the board, but cannot ship until #418 is approved
-  tasks.find(t => t.title === 'Per-tenant quota config').blockedBy = 'pr-418'
+  const quota = tasks.find(t => t.title === 'Per-tenant quota config')
+  if (quota) quota.blockedBy = 'pr-418'
 
-  const runsEvery = (hoursApart, count, startHoursAgo) =>
+  const runsEvery = (hoursApart: number, count: number, startHoursAgo: number) =>
     Array.from({ length: count }, (_, i) => ago(startHoursAgo + i * hoursApart))
 
-  const workflows = [
+  const workflows: Workflow[] = [
     {
       id: 'sprint-summary',
       name: 'Sprint Summary',
@@ -171,7 +176,7 @@ export function createSeed(now = Date.now()) {
   ]
 
   // The week before a ship. Specific on purpose: a quoted comment, a merged PR number, one human mistake.
-  const events = [
+  const events: WorkspaceEvent[] = [
     { id: 'e-pr', at: ago(0.3), actorId: 'priya', type: 'code', action: 'merged', target: '#412 fix/redirect-map into main' },
     { id: 'e-comment', at: ago(0.4), actorId: 'marcus', type: 'comment', action: 'commented on Design review:', target: '"can\u2019t get to this until the icon set is out, sorry"' },
     { id: 'e-ai-flag', at: ago(0.6), actorId: 'nova', type: 'ai', action: 'flagged', target: 'Icon set v2 as blocking the design review' },
@@ -182,7 +187,7 @@ export function createSeed(now = Date.now()) {
   ]
 
   for (const t of tasks) {
-    if (t.status === 'done') {
+    if (t.status === 'done' && t.completedAt) {
       events.push({ id: `e-${t.id}`, at: t.completedAt, actorId: t.assigneeId, type: 'task', action: 'completed', target: t.title })
     }
   }

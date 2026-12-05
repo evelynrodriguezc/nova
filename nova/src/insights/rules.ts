@@ -1,21 +1,33 @@
-import { DAY, formatDate } from '../lib/format.js'
-import { memberLoad, openTasks, projectStatus, workflowWaste } from '../store/selectors.js'
+import { DAY, formatDate } from '../lib/format'
+import { memberLoad, openTasks, projectStatus, workflowWaste } from '../store/selectors'
+import type { GithubData, GithubPull, ISODate, Insight, InsightAction, Member, RawInsight, RuleId, Task, Workflow, Workspace } from '../types'
 
 /**
  * Nova's "AI" is a deterministic rules engine that runs in the browser over the
  * workspace state. Every insight carries the evidence it fired on, a confidence
  * derived from that evidence, and an action the reducer knows how to apply.
  */
-const ts = (iso) => new Date(iso).getTime()
+const ts = (iso: ISODate) => new Date(iso).getTime()
 const DISMISS_FOR = 7 * DAY
 
-const shortName = (m) => {
+const shortName = (m: Pick<Member, 'name'>) => {
   const [first, last] = m.name.split(' ')
   return `${first} ${last?.[0] ?? ''}.`
 }
-const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n))
+const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n))
 
-function stalledReviews(state, now) {
+function groupBy<T>(items: T[], keyOf: (item: T) => string): Map<string, T[]> {
+  const groups = new Map<string, T[]>()
+  for (const item of items) {
+    const key = keyOf(item)
+    const list = groups.get(key)
+    if (list) list.push(item)
+    else groups.set(key, [item])
+  }
+  return groups
+}
+
+function stalledReviews(state: Workspace, now: number): RawInsight[] {
   const load = memberLoad(state)
   return state.tasks
     .filter(t => t.status === 'review' && now - ts(t.updatedAt) > 3 * DAY)
@@ -41,14 +53,15 @@ function stalledReviews(state, now) {
     })
 }
 
-function overload(state) {
+function overload(state: Workspace): RawInsight[] {
   const open = openTasks(state)
   if (open.length < 6) return []
   const load = memberLoad(state)
-  const [top] = load
+  const top = load[0]
+  const least = load[load.length - 1]
+  if (!top || !least) return []
   const share = top.open.length / open.length
   if (share < 0.35 || top.open.length < 4) return []
-  const least = load[load.length - 1]
   const moves = top.open
     .filter(t => t.status === 'todo')
     .slice(0, Math.ceil((top.open.length - least.open.length) / 2))
@@ -67,15 +80,15 @@ function overload(state) {
   }]
 }
 
-function batchable(state) {
+function batchable(state: Workspace): RawInsight[] {
   // Small, unstarted tasks that share a tag AND an owner can be drafted in one sitting.
   const open = openTasks(state).filter(t => t.status === 'todo' && !t.batchedAt && t.points <= 3)
-  const groups = {}
-  for (const t of open) for (const tag of t.tags) (groups[`${tag}|${t.assigneeId}`] ??= []).push(t)
-  return Object.entries(groups)
-    .filter(([, list]) => list.length >= 3)
-    .map(([groupKey, list]) => {
-      const tag = groupKey.split('|')[0]
+  const pairs = open.flatMap(t => t.tags.map(tag => ({ tag, t })))
+  const groups = groupBy(pairs, ({ tag, t }) => `${tag}|${t.assigneeId}`)
+  return [...groups.values()]
+    .map(group => ({ tag: group[0]?.tag ?? '', list: group.map(g => g.t) }))
+    .filter(({ list }) => list.length >= 3)
+    .map(({ tag, list }) => {
       const titles = list.slice(0, 3).map(t => t.title)
       const saved = 15 * list.length - 10
       return {
@@ -97,15 +110,16 @@ function batchable(state) {
  * project when it has several, so letting days pass doesn't flood the brief
  * with near-identical rows.
  */
-function deadlineRisk(state, now) {
-  const atRisk = openTasks(state).filter(t => t.dueAt && !t.flagged && ts(t.dueAt) - now < 2 * DAY)
-  const byProject = {}
-  for (const t of atRisk) (byProject[t.projectId] ??= []).push(t)
-  return Object.entries(byProject).flatMap(([projectId, list]) =>
+type Dated = Task & { dueAt: ISODate }
+const hasDue = (t: Task): t is Dated => t.dueAt !== null
+
+function deadlineRisk(state: Workspace, now: number): RawInsight[] {
+  const atRisk = openTasks(state).filter(hasDue).filter(t => !t.flagged && ts(t.dueAt) - now < 2 * DAY)
+  return [...groupBy(atRisk, t => t.projectId)].flatMap(([projectId, list]) =>
     list.length === 1 ? singleDeadline(state, now, list) : [projectDeadlines(state, now, projectId, list)])
 }
 
-function projectDeadlines(state, now, projectId, list) {
+function projectDeadlines(state: Workspace, now: number, projectId: string, list: Dated[]): RawInsight {
   const project = state.projects.find(p => p.id === projectId)
   const overdue = list.filter(t => ts(t.dueAt) < now).length
   const soon = list.length - overdue
@@ -125,7 +139,7 @@ function projectDeadlines(state, now, projectId, list) {
   }
 }
 
-function singleDeadline(state, now, list) {
+function singleDeadline(state: Workspace, now: number, list: Dated[]): RawInsight[] {
   return list.map(t => {
       const hoursLeft = Math.round((ts(t.dueAt) - now) / 3_600_000)
       const overdue = hoursLeft < 0
@@ -150,18 +164,19 @@ function singleDeadline(state, now, list) {
  * with no approval, and the only reviewer is out before the due date. No single
  * tool sees this: the board has the task, the repo has the PR, the calendar has the absence.
  */
-function hiddenDependencies(state, now) {
+function hiddenDependencies(state: Workspace, now: number): RawInsight[] {
   return openTasks(state)
-    .filter(t => t.blockedBy && t.dueAt && !t.flagged && projectStatus(state, t.projectId, now) === 'on-track')
-    .flatMap(t => {
+    .filter(hasDue)
+    .filter(t => t.blockedBy && !t.flagged && projectStatus(state, t.projectId, now) === 'on-track')
+    .flatMap((t): RawInsight[] => {
       const pull = (state.pulls ?? []).find(p => p.id === t.blockedBy)
       if (!pull || pull.approved || pull.reviewTaskId) return []
       const due = ts(t.dueAt)
       const reviewer = state.members.find(m => m.id === pull.reviewerId)
       const out = reviewer?.away?.find(a => ts(a.from) < due && ts(a.to) > now)
-      if (!out) return []
+      if (!reviewer || !out) return []
       const leavesLater = ts(out.from) > now
-      const first = reviewer.name.split(' ')[0]
+      const first = reviewer.name.split(' ')[0] ?? reviewer.name
       const project = state.projects.find(p => p.id === t.projectId)
       return [{
         rule: 'hidden-dependency',
@@ -172,29 +187,27 @@ function hiddenDependencies(state, now) {
         description: `${project?.name ?? 'The project'} reads on track. But PR #${pull.number} (${pull.title}) has no approval, and ${first}, its only reviewer, is out ${formatDate(out.from)} to ${formatDate(out.to)}. The task is due ${formatDate(t.dueAt)}.`,
         evidence: ['on track on the board', `#${pull.number} not approved`, `${first} out from ${formatDate(out.from)}`],
         confidence: clamp(Math.round(75 + (due - Math.max(now, ts(out.from))) / DAY * 4), 75, 94),
-        action: leavesLater
+        action: (leavesLater
           ? { kind: 'request-review', label: `Ask ${shortName(reviewer)} to review before ${formatDate(out.from)}`, payload: { pullId: pull.id, taskId: t.id, dueAt: out.from } }
-          : { kind: 'flag', label: 'Flag at risk', payload: { taskId: t.id } },
+          : { kind: 'flag', label: 'Flag at risk', payload: { taskId: t.id } }) satisfies InsightAction,
       }]
     })
 }
 
-const dollars = (n) => `$${Math.round(n)}`
+const dollars = (n: number) => `$${Math.round(n)}`
 
 /**
  * Two active automations on the same trigger. The one whose runs mostly change
  * nothing is the duplicate: the other one got there first.
  */
-function duplicateWorkflows(state, now) {
-  const byTrigger = {}
-  for (const w of state.workflows.filter(w => w.active && w.trigger)) (byTrigger[w.trigger] ??= []).push(w)
-  return Object.values(byTrigger)
+function duplicateWorkflows(state: Workspace, now: number): RawInsight[] {
+  const onTrigger = state.workflows.filter((w): w is Workflow & { trigger: string } => w.active && Boolean(w.trigger))
+  return [...groupBy(onTrigger, w => w.trigger).values()]
     .map(group => group
       .map(w => ({ w, ...workflowWaste(w, now) }))
       .filter(x => x.runsWeek > 0)
       .sort((a, b) => b.emptyShare - a.emptyShare))
-    .filter(ranked => ranked.length >= 2 && ranked[0].emptyWeek > 0)
-    .map(([dup, keep]) => ({
+    .flatMap(([dup, keep]): RawInsight[] => (!dup || !keep || dup.emptyWeek === 0) ? [] : [{
       rule: 'duplicate-workflow',
       key: `duplicate-workflow:${dup.w.id}`,
       category: 'Waste',
@@ -204,10 +217,10 @@ function duplicateWorkflows(state, now) {
       evidence: ['same trigger', `${dup.emptyWeek}/${dup.runsWeek} runs did nothing`, `${dollars(dup.perMonth)}/mo`],
       confidence: clamp(Math.round(65 + dup.emptyShare * 30), 65, 95),
       action: { kind: 'pause-workflow', label: `Pause ${dup.w.name}`, payload: { workflowId: dup.w.id, reason: 'duplicate' } },
-    }))
+    }])
 }
 
-function noisyWorkflows(state, now) {
+function noisyWorkflows(state: Workspace, now: number): RawInsight[] {
   return state.workflows
     .filter(w => w.active)
     .map(w => {
@@ -216,7 +229,7 @@ function noisyWorkflows(state, now) {
       return { w, lastDay: lastDay.length, emptyDay: lastDay.filter(r => empty.has(r)).length, waste: workflowWaste(w, now) }
     })
     .filter(({ lastDay }) => lastDay >= 6)
-    .map(({ w, lastDay, emptyDay, waste }) => ({
+    .map(({ w, lastDay, emptyDay, waste }): RawInsight => ({
       rule: 'noisy-workflow',
       key: `noisy-workflow:${w.id}`,
       category: 'Noise',
@@ -231,14 +244,13 @@ function noisyWorkflows(state, now) {
     }))
 }
 
-function waitingPulls(external, now) {
-  const pulls = (external?.pulls ?? []).filter(p => now - ts(p.openedAt) > 3 * DAY)
-  const byRepo = {}
-  for (const p of pulls) (byRepo[p.repo] ??= []).push(p)
-  return Object.entries(byRepo)
+function waitingPulls(external: GithubData | null, now: number): RawInsight[] {
+  if (!external) return []
+  const pulls = external.pulls.filter(p => now - ts(p.openedAt) > 3 * DAY)
+  return [...groupBy<GithubPull>(pulls, p => p.repo)]
     .sort((a, b) => b[1].length - a[1].length)
     .slice(0, 2)
-    .map(([repo, list]) => {
+    .map(([repo, list]): RawInsight => {
       const oldest = list.reduce((m, p) => Math.max(m, now - ts(p.openedAt)), 0)
       const days = Math.floor(oldest / DAY)
       const bots = list.every(p => p.bot)
@@ -251,12 +263,12 @@ function waitingPulls(external, now) {
         description: `${bots ? 'All from Dependabot. ' : ''}The oldest has been open ${days} days. Live from github.com/${external.user}.`,
         evidence: [`${list.length} open`, `oldest ${days}d`, bots ? 'dependabot' : 'human'],
         confidence: clamp(50 + Math.min(days, 60) / 2 + list.length * 3, 50, 90),
-        action: { kind: 'open-link', label: 'Review on GitHub', payload: { url: list[0].url, target: `${list.length} PRs on ${repo}` } },
+        action: { kind: 'open-link', label: 'Review on GitHub', payload: { url: list[0]?.url, target: `${list.length} PRs on ${repo}` } },
       }
     })
 }
 
-export function deriveInsights(state, now = Date.now(), external = null) {
+export function deriveInsights(state: Workspace, now: number = Date.now(), external: GithubData | null = null): Insight[] {
   const all = [
     ...stalledReviews(state, now),
     ...overload(state),
@@ -273,11 +285,11 @@ export function deriveInsights(state, now = Date.now(), external = null) {
       return !dismissedAt || now - ts(dismissedAt) > DISMISS_FOR
     })
     // Confidence is shown as a whole percent; rounding here covers every rule.
-    .map(i => ({ ...i, id: i.key, confidence: Math.round(i.confidence) }))
+    .map((i): Insight => ({ ...i, id: i.key, confidence: Math.round(i.confidence) }))
     .sort((a, b) => b.confidence - a.confidence)
 }
 
-export const RULES = [
+export const RULES: { id: RuleId; name: string; description: string }[] = [
   { id: 'stalled-review', name: 'Stalled review', description: 'A task has sat in review for more than 3 days.' },
   { id: 'overload', name: 'Overloaded owner', description: 'One person holds 35%+ of all open tasks.' },
   { id: 'batchable', name: 'Batchable work', description: '3+ small unstarted tasks share a tag and an owner.' },

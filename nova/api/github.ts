@@ -10,6 +10,8 @@
  *
  * Env: GITHUB_TOKEN (fine-grained, public repositories read-only).
  */
+import type { ProxyPayload, RawEvent, RawPull, RawRepo } from '../src/github/api-types'
+
 const API = 'https://api.github.com'
 const USER_RE = /^[A-Za-z0-9-]{1,39}$/
 const REPO_RE = /^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/
@@ -18,7 +20,7 @@ const LIMIT_PER_MINUTE = 20
 const CACHE_OK = 'public, max-age=60, s-maxage=900, stale-while-revalidate=600'
 const CACHE_NOT_FOUND = 'public, max-age=60, s-maxage=300'
 
-function reply(status, body, cache = 'no-store') {
+function reply(status: number, body: ProxyPayload | { error: string }, cache = 'no-store'): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
@@ -31,10 +33,11 @@ function reply(status, body, cache = 'no-store') {
 }
 
 class Upstream extends Error {
-  constructor(status) { super(`github ${status}`); this.status = status }
+  readonly status: number
+  constructor(status: number) { super(`github ${status}`); this.status = status }
 }
 
-async function gh(path, token) {
+async function gh<T>(path: string, token: string): Promise<T> {
   const res = await fetch(`${API}${path}`, {
     headers: {
       Accept: 'application/vnd.github+json',
@@ -44,11 +47,11 @@ async function gh(path, token) {
     },
   })
   if (!res.ok) throw new Upstream(res.status)
-  return res.json()
+  return res.json() as Promise<T>
 }
 
 /** Fixed-window counter in Upstash Redis. Fails open: a limiter outage must not take the demo down. */
-async function overLimit(ip) {
+async function overLimit(ip: string | null): Promise<boolean> {
   const url = process.env.UPSTASH_REDIS_REST_URL
   const token = process.env.UPSTASH_REDIS_REST_TOKEN
   if (!url || !token || !ip) return false
@@ -59,18 +62,18 @@ async function overLimit(ip) {
       headers: { Authorization: `Bearer ${token}`, 'content-type': 'application/json' },
       body: JSON.stringify([['INCR', key], ['EXPIRE', key, '60']]),
     })
-    const [incr] = await res.json()
+    const [incr] = (await res.json()) as { result?: unknown }[]
     return Number(incr?.result) > LIMIT_PER_MINUTE
   } catch {
     return false
   }
 }
 
-const clientIp = (request) =>
+const clientIp = (request: Request): string | null =>
   request.headers.get('x-real-ip') ?? request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? null
 
 // Only the fields the client maps. Keeps the cached payload small and the surface obvious.
-const trimEvent = (e) => ({
+const trimEvent = (e: RawEvent): RawEvent => ({
   id: e.id,
   type: e.type,
   created_at: e.created_at,
@@ -84,8 +87,8 @@ const trimEvent = (e) => ({
     pull_request: e.payload?.pull_request ? { html_url: e.payload.pull_request.html_url } : undefined,
   },
 })
-const trimRepo = (r) => ({ name: r.name, full_name: r.full_name, pushed_at: r.pushed_at, html_url: r.html_url, language: r.language })
-const trimPull = (p) => ({
+const trimRepo = (r: RawRepo): RawRepo => ({ name: r.name, full_name: r.full_name, pushed_at: r.pushed_at, html_url: r.html_url, language: r.language })
+const trimPull = (p: RawPull): RawPull => ({
   id: p.id,
   number: p.number,
   title: p.title,
@@ -96,7 +99,7 @@ const trimPull = (p) => ({
   base: { repo: { full_name: p.base?.repo?.full_name } },
 })
 
-export async function GET(request) {
+export async function GET(request: Request): Promise<Response> {
   // Browsers say where a request came from. Refuse other sites embedding this endpoint;
   // non-browser clients send nothing and meet the rate limit instead.
   const site = request.headers.get('sec-fetch-site')
@@ -112,13 +115,13 @@ export async function GET(request) {
 
   try {
     const [events, repos] = await Promise.all([
-      gh(`/users/${user}/events/public?per_page=30`, token),
-      gh(`/users/${user}/repos?sort=pushed&per_page=4`, token),
+      gh<RawEvent[]>(`/users/${user}/events/public?per_page=30`, token),
+      gh<RawRepo[]>(`/users/${user}/repos?sort=pushed&per_page=4`, token),
     ])
     const safeRepos = repos.filter(r => REPO_RE.test(r.full_name ?? ''))
     const pullLists = await Promise.all(
-      safeRepos.map(r => gh(`/repos/${r.full_name}/pulls?state=open&sort=created&direction=asc&per_page=10`, token)
-        .catch(err => { if (err.status === 403 || err.status === 429) throw err; return [] })),
+      safeRepos.map(r => gh<RawPull[]>(`/repos/${r.full_name}/pulls?state=open&sort=created&direction=asc&per_page=10`, token)
+        .catch((err: unknown): RawPull[] => { if (err instanceof Upstream && (err.status === 403 || err.status === 429)) throw err; return [] })),
     )
     return reply(200, {
       events: events.map(trimEvent),

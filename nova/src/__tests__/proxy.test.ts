@@ -1,17 +1,18 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { GET } from '../../api/github.js'
+import { GET } from '../../api/github'
+import type { Mock } from 'vitest'
 
-const call = (user, headers = {}) =>
+const call = (user: string, headers: Record<string, string> = {}) =>
   GET(new Request(`https://nova.test/api/github?user=${encodeURIComponent(user)}`, { headers }))
 
-const json = (body, status = 200) => new Response(JSON.stringify(body), { status })
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 
 describe('GitHub proxy', () => {
-  let upstream
+  let upstream: Mock<(url: string, init?: RequestInit) => Promise<Response>>
   beforeEach(() => {
     vi.stubEnv('GITHUB_TOKEN', 'test-token')
     vi.stubEnv('UPSTASH_REDIS_REST_URL', '')
-    upstream = vi.fn(async (url) => {
+    upstream = vi.fn(async (url: string) => {
       if (url.includes('/events/public')) return json([{ id: '1', type: 'PushEvent', created_at: '2026-12-04T10:00:00Z', actor: { login: 'a', email: 'x' }, repo: { name: 'a/nova' }, payload: { commits: ['big'] } }])
       if (url.includes('/repos?')) return json([{ name: 'nova', full_name: 'a/nova', pushed_at: 'x', html_url: 'https://github.com/a/nova', language: 'JS', owner: {} }])
       if (url.includes('/pulls?')) return json([{ id: 9, number: 3, title: 't', created_at: 'x', html_url: 'https://github.com/a/nova/pull/3', draft: false, user: { login: 'b', type: 'User' }, base: { repo: { full_name: 'a/nova' } }, body: 'long' }])
@@ -30,7 +31,7 @@ describe('GitHub proxy', () => {
     expect(body.events[0].actor).toEqual({ login: 'a' })
     expect(body.events[0].payload.commits).toBeUndefined()
     expect(body.pulls[0].body).toBeUndefined()
-    expect(upstream.mock.calls[0][1].headers.Authorization).toBe('Bearer test-token')
+    expect(new Headers(upstream.mock.calls[0]?.[1]?.headers).get('Authorization')).toBe('Bearer test-token')
   })
 
   it('only ever calls fixed api.github.com paths', async () => {
