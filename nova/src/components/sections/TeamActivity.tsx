@@ -12,12 +12,14 @@ import type { Member, Workspace, WorkspaceEvent } from '../../types'
 const FILTERS = [
   { key: 'all', label: 'All' },
   { key: 'ai', label: 'Nova' },
-  { key: 'task', label: 'Tasks' },
-  { key: 'code', label: 'Code' },
-  { key: 'workflow', label: 'Automations' },
+  { key: 'team', label: 'Team' },
   { key: 'github', label: 'GitHub' },
 ] as const satisfies { key: string; label: string }[]
 type Filter = (typeof FILTERS)[number]['key']
+
+/** Nova's own actions, live GitHub, and everything the team did (tasks, code, comments, automations). */
+const matches = (filter: Filter, type: string) =>
+  filter === 'all' ? true : filter === 'team' ? type !== 'ai' && type !== 'github' : type === filter
 
 function EventRow({ event, state, now, index }: { event: WorkspaceEvent; state: Workspace; now: number; index: number }) {
   const actor = memberById(state, event.actorId)
@@ -66,7 +68,7 @@ function LoadRow({ member, open, max }: { member: Member; open: number; max: num
 export default function TeamActivity() {
   const { state, now, github } = useWorkspace()
   const [filter, setFilter] = useState<Filter>('all')
-  const events = recentEvents(state, undefined, github).filter(e => filter === 'all' || e.type === filter).slice(0, 9)
+  const events = recentEvents(state, undefined, github).filter(e => matches(filter, e.type)).slice(0, 9)
   const load = memberLoad(state)
   const maxLoad = Math.max(1, ...load.map(l => l.open.length))
   const totalOpen = load.reduce((n, l) => n + l.open.length, 0)
@@ -82,10 +84,8 @@ export default function TeamActivity() {
 
         <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-x-16 gap-y-10 lg:gap-y-14">
           <div>
-            <div className="mb-3 sm:pl-[114px] overflow-x-auto -mx-5 px-5 sm:mx-0 sm:px-0 [scrollbar-width:none]">
-              <div className="min-w-max">
-                <Segmented options={FILTERS} value={filter} onChange={setFilter} label="Filter activity" />
-              </div>
+            <div className="mb-3 sm:pl-[114px]">
+              <Segmented options={FILTERS} value={filter} onChange={setFilter} label="Filter activity" />
             </div>
             <ul className="relative">
               <span aria-hidden="true" className="absolute top-2 bottom-2 left-[78px] sm:left-[102px] w-px bg-line" />
