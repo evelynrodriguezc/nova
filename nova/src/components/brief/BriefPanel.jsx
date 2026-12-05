@@ -76,10 +76,9 @@ function InsightRow({ insight, index, open, onOpen, leaving, nudge, onApply, onD
 }
 
 export default function BriefPanel({ limit = 4 }) {
-  const { state, act, insights, now, lastRun, simulated } = useWorkspace()
+  const { state, act, insights, now, lastRun, simulated, autopilot, setAutopilot, autoLeaving } = useWorkspace()
   const [leaving, setLeaving] = useState(null)
   const [open, setOpen] = useState(null)
-  const [nudge, setNudge] = useState(false)
   const [burst, setBurst] = useState(0)
   const wasCleared = useRef(false)
 
@@ -88,14 +87,7 @@ export default function BriefPanel({ limit = 4 }) {
   const cleared = insights.length === 0 && state.insights.applied.length > 0
   const openId = open && shown.some(i => i.id === open) ? open : shown[0]?.id
 
-  // Idle nudge: after 4s without input, the first action asks to be pressed.
-  useEffect(() => {
-    let timer = setTimeout(() => setNudge(true), 4000)
-    const cancel = () => { clearTimeout(timer); setNudge(false) }
-    window.addEventListener('pointerdown', cancel, { once: true })
-    window.addEventListener('keydown', cancel, { once: true })
-    return () => { clearTimeout(timer); window.removeEventListener('pointerdown', cancel); window.removeEventListener('keydown', cancel) }
-  }, [])
+  const nudge = autopilot
 
   // One burst the moment the brief empties.
   useEffect(() => {
@@ -122,11 +114,19 @@ export default function BriefPanel({ limit = 4 }) {
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 sm:px-6 pt-5 pb-2">
         <span className="inline-flex items-center gap-2.5 text-[15px] font-medium text-fg relative">
           <span className="relative inline-flex">
-            <Star size={15} idle pulse={lastRun} className={`text-accent-fg ${nudge ? 'star-check' : ''}`} />
+            <Star size={15} idle pulse={lastRun} className="text-accent-fg" />
             {burst > 0 && <Burst key={burst} />}
           </span>
           Today's brief
           <span className="num text-[16px] text-fg-subtle"><RollingNumber value={insights.length} /></span>
+          <button
+            onClick={() => setAutopilot(a => !a)}
+            className={`press ml-1 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-medium transition-colors ${autopilot ? 'bg-accent-soft text-accent-fg' : 'bg-surface-2 text-fg-muted hover:text-fg'}`}
+            aria-pressed={autopilot}
+          >
+            <span className={`w-1.5 h-1.5 rounded-full ${autopilot ? 'bg-accent-fg animate-pulse' : 'bg-fg-subtle'}`} />
+            {autopilot ? 'Nova is working' : 'paused · you drive'}
+          </button>
         </span>
         <span className="text-[13px] text-fg-subtle flex items-center gap-2 tabular-nums">
           <span>{formatClock(now)}{simulated ? ' · simulated' : ''}</span>
@@ -150,7 +150,7 @@ export default function BriefPanel({ limit = 4 }) {
         <ul className="p-2 space-y-0.5">
           {shown.map((i, idx) => (
             <InsightRow key={i.id} insight={i} index={idx} open={openId === i.id} onOpen={() => setOpen(openId === i.id ? '' : i.id)}
-              leaving={leaving === i.id} nudge={nudge && idx === 0} onApply={apply} onDismiss={dismiss} />
+              leaving={leaving === i.id || autoLeaving === i.id} nudge={nudge && idx === 0} onApply={apply} onDismiss={dismiss} />
           ))}
         </ul>
       )}

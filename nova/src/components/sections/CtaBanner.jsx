@@ -7,8 +7,9 @@ import { formatRelative, DAY } from '../../lib/format'
 
 /** Closing section: what the visitor changed in this tab, nothing more. */
 export default function CtaBanner() {
-  const { state, act, now, simulated } = useWorkspace()
+  const { state, act, now } = useWorkspace()
   const mine = state.events.filter(e => e.session)
+  const youActed = state.touched
   const applied = state.insights.applied.length
   const completed = state.events.filter(e => e.actorId === 'you' && e.type === 'task').length
   const days = Math.round((state.clock?.offsetMs ?? 0) / DAY)
@@ -23,11 +24,11 @@ export default function CtaBanner() {
               <Star size={11} className="text-accent-fg" /> this tab, this session
             </p>
             <h2 className="font-display text-[30px] sm:text-[36px] font-semibold tracking-[-0.02em] leading-[1.05] text-fg">
-              {shown.length === 0 ? 'You haven’t changed anything yet.' : 'What you changed.'}
+              {shown.length === 0 ? 'Nothing has happened yet.' : youActed ? 'What changed in this tab.' : 'What Nova did while you read.'}
             </h2>
             {shown.length === 0 ? (
               <p className="text-fg-muted text-[15px] mt-3 max-w-md leading-relaxed">
-                Apply a suggestion in the brief, tick a task, pause an automation or advance a day. It all lands here.
+                Give it a few seconds, or go up and change something yourself.
               </p>
             ) : (
               <ul className="mt-6 space-y-2">
@@ -60,7 +61,7 @@ export default function CtaBanner() {
             <div className="flex flex-wrap items-center gap-3">
               <a href={REPO_URL} target="_blank" rel="noreferrer"><Button variant="accent" size="lg">Read the source ↗</Button></a>
               <Button variant="secondary" size="lg" onClick={() => { act({ type: 'reset' }, 'Demo reset'); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>
-                {simulated || mine.length > 0 ? 'Start over' : 'Reset demo'}
+                Start over
               </Button>
             </div>
           </div>

@@ -9,8 +9,15 @@ import { snapshot, describeDiff } from './receipt'
 import { useToast } from '../components/ui/toast/useToast'
 
 function init() {
-  return loadWorkspace() ?? createSeed()
+  const saved = loadWorkspace()
+  // A visitor who never acted gets a fresh replay; one who did gets their workspace back.
+  if (!saved || !saved.touched) return createSeed()
+  return saved
 }
+
+const FIRST_TICK = 3200
+const TICK = 6500
+const MAX_AUTO_DAYS = 3
 
 export function WorkspaceProvider({ children }) {
   const [state, dispatch] = useReducer(reducer, undefined, init)
@@ -18,6 +25,9 @@ export function WorkspaceProvider({ children }) {
   const now = useNow(60_000, offset)
   const toast = useToast()
   const [lastRun, setLastRun] = useState(() => Date.now())
+  const [autopilot, setAutopilot] = useState(() => !(loadWorkspace()?.touched))
+  const [autoLeaving, setAutoLeaving] = useState(null)
+  const firstTick = useRef(true)
   const stateRef = useRef(state)
 
   useEffect(() => {
@@ -34,19 +44,50 @@ export function WorkspaceProvider({ children }) {
   }, [])
 
   /** Dispatch and show a receipt of what changed, computed from the same selectors the page renders. */
-  const act = useCallback((action, label) => {
+  const act = useCallback((action, label, { auto = false } = {}) => {
     const before = stateRef.current
-    const after = reducer(before, action)
+    const full = { ...action, auto }
+    const after = reducer(before, full)
     const t = Date.now() + (after.clock?.offsetMs ?? 0)
     const diff = describeDiff(snapshot(before, Date.now() + offset), snapshot(after, t))
-    dispatch(action)
+    dispatch(full)
     setLastRun(Date.now())
-    if (label) toast(diff ? `${label} · ${diff}` : label)
+    if (!auto) setAutopilot(false)
+    if (label) toast(diff ? `${auto ? 'Nova · ' : ''}${label} · ${diff}` : label)
   }, [offset, toast])
 
+  // Any input hands control to the visitor.
+  useEffect(() => {
+    if (!autopilot) return
+    const stop = () => setAutopilot(false)
+    window.addEventListener('pointerdown', stop)
+    window.addEventListener('keydown', stop)
+    return () => { window.removeEventListener('pointerdown', stop); window.removeEventListener('keydown', stop) }
+  }, [autopilot])
+
+  // Autopilot: apply the strongest signal; when the brief is clear, let a day pass; stop after a few days.
+  const autoDays = Math.round(offset / 86_400_000)
+  const top = insights.find(i => i.action)
+  const hasWork = Boolean(top) || autoDays < MAX_AUTO_DAYS
+  const running = autopilot && hasWork
+  useEffect(() => {
+    if (!running) return
+    const action = top ? { type: 'insight/apply', insight: top } : { type: 'clock/advance', ms: 86_400_000 }
+    const label = top ? top.action.label : 'A day passes'
+    const delay = firstTick.current ? FIRST_TICK : TICK
+    // Mark the row as leaving first so the brief collapses it, then apply.
+    let apply
+    const id = setTimeout(() => {
+      firstTick.current = false
+      if (top) setAutoLeaving(top.id)
+      apply = setTimeout(() => { setAutoLeaving(null); act(action, label, { auto: true }) }, top ? 360 : 0)
+    }, delay)
+    return () => { clearTimeout(id); clearTimeout(apply) }
+  }, [running, top, act])
+
   const value = useMemo(
-    () => ({ state, dispatch, act, now, insights, lastRun, simulated: offset !== 0 }),
-    [state, act, now, insights, lastRun, offset],
+    () => ({ state, dispatch, act, now, insights, lastRun, simulated: offset !== 0, autopilot: running, setAutopilot, autoLeaving }),
+    [state, act, now, insights, lastRun, offset, running, autoLeaving],
   )
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>

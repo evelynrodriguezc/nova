@@ -25,7 +25,13 @@ function shortName(state, id) {
 export function reducer(state, action) {
   // Everything is stamped with the workspace clock, which may be advanced by the visitor.
   const now = new Date(Date.now() + (state.clock?.offsetMs ?? 0)).toISOString()
+  const next = reduce(state, action, now)
+  // Autopilot actions never count as the visitor's; a visitor's first action pins the state.
+  if (next !== state && !action.auto && action.type !== 'reset' && !next.touched) return { ...next, touched: true }
+  return next
+}
 
+function reduce(state, action, now) {
   switch (action.type) {
     case 'reset':
       return createSeed()
@@ -43,8 +49,8 @@ export function reducer(state, action) {
       const next = { ...state, workflows: state.workflows.map(w => (w.id === wf.id ? { ...w, active } : w)) }
       return addEvent(next, {
         at: now,
-        actorId: 'you',
-        type: 'workflow',
+        actorId: action.auto ? 'nova' : 'you',
+        type: action.auto ? 'ai' : 'workflow',
         action: active ? 'enabled' : 'paused',
         target: `${wf.name} workflow`,
       })

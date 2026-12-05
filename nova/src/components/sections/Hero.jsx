@@ -25,7 +25,7 @@ export default function Hero() {
           </h1>
 
           <p className="text-[20px] sm:text-[22px] leading-snug text-fg-muted max-w-md mt-6">
-            Nova counted. Fix them here, in this tab.
+            Nova counted. Watch it work, or take over.
           </p>
 
           <p className="text-[15px] text-fg-muted leading-relaxed max-w-md mt-8">
