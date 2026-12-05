@@ -28,31 +28,31 @@ export default function GithubTry() {
   const status =
     githubStatus === 'loading' ? 'reading…'
     : githubStatus === 'not-found' ? 'no such user'
-    : githubStatus === 'rate-limited' ? 'rate limited, try in a minute'
+    : githubStatus === 'rate-limited' ? 'rate limited'
     : githubStatus === 'error' ? 'offline'
     : waiting === 0 ? 'nothing waiting'
     : `${waiting} ${waiting === 1 ? 'PR' : 'PRs'} waiting`
 
   return (
-    <form onSubmit={submit} className="mt-3 bg-surface-2 rounded-full pl-4 pr-1.5 py-1.5 flex items-center gap-3 flex-wrap">
-      <span className="inline-flex items-center gap-2 text-[13px] text-fg-muted shrink-0">
+    <form onSubmit={submit} className="mt-3 bg-surface-2 rounded-[22px] sm:rounded-full pl-4 pr-1.5 py-1.5 grid sm:grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2">
+      <span className="flex items-center gap-2 text-[13px] text-fg-muted min-w-0">
         <GithubMark size={15} />
-        <a href={`https://github.com/${githubUser}`} target="_blank" rel="noreferrer" className="link-draw text-fg font-medium">{githubUser}</a>
-        <span className="text-fg-subtle">· {status}</span>
+        <a href={`https://github.com/${githubUser}`} target="_blank" rel="noreferrer" className="link-draw text-fg font-medium truncate">{githubUser}</a>
+        <span className="text-fg-subtle truncate">· {status}</span>
         {githubUser !== DEFAULT_USER && (
-          <button type="button" onClick={() => setGithubUser(DEFAULT_USER)} className="link-draw text-fg-subtle hover:text-fg-muted">reset</button>
+          <button type="button" onClick={() => setGithubUser(DEFAULT_USER)} className="link-draw text-fg-subtle hover:text-fg-muted shrink-0">reset</button>
         )}
       </span>
-      <span className="ml-auto flex items-center gap-1.5">
+      <span className="flex items-center gap-1.5 justify-end">
         <input
           value={value}
           onChange={e => { setValue(e.target.value); setInvalid(false) }}
-          placeholder="try your GitHub username"
+          placeholder="your GitHub username"
           aria-label="GitHub username"
           aria-invalid={invalid}
-          className={`bg-surface rounded-full px-3.5 py-1.5 w-56 text-[13px] text-fg placeholder:text-fg-subtle outline-none ring-1 transition-shadow ${invalid ? 'ring-accent-fg' : 'ring-line focus:ring-accent-fg'}`}
+          className={`bg-surface rounded-full px-3.5 py-1.5 w-full sm:w-48 text-[13px] text-fg placeholder:text-fg-subtle outline-none ring-1 transition-shadow ${invalid ? 'ring-accent-fg' : 'ring-line focus:ring-accent-fg'}`}
         />
-        <button type="submit" className="press px-3.5 py-1.5 rounded-full bg-accent text-white text-[13px] font-semibold hover:bg-accent-hover">Read</button>
+        <button type="submit" className="press px-3.5 py-1.5 rounded-full bg-accent text-white text-[13px] font-semibold hover:bg-accent-hover shrink-0">Read</button>
       </span>
     </form>
   )
