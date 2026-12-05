@@ -1,4 +1,5 @@
 import BriefPanel from '../brief/BriefPanel'
+import GithubTry from '../brief/GithubTry'
 import { useWorkspace } from '../../store/useWorkspace'
 import { numberWord } from '../../lib/format'
 import RollingWord from '../ui/RollingWord'
@@ -31,7 +32,7 @@ export default function Hero() {
 
           <p className="text-[15px] text-fg-muted leading-relaxed max-w-md mt-8">
             A workspace that reads your projects and says what will slip before it does.
-            No model, on purpose: five rules you can read, running in your browser.
+            No model, on purpose: six rules you can read, running in your browser.
           </p>
 
           <p className="text-[13px] text-fg-subtle mt-8">
@@ -39,7 +40,10 @@ export default function Hero() {
           </p>
         </div>
 
-        <BriefPanel />
+        <div>
+          <BriefPanel />
+          <GithubTry />
+        </div>
       </div>
     </section>
   )

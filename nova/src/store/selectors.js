@@ -5,7 +5,10 @@ const ts = (iso) => new Date(iso).getTime()
 export function memberById(state, id) {
   if (id === 'nova') return { id: 'nova', name: 'Nova AI', initials: 'AI', tone: 'nova' }
   if (id === 'you') return { id: 'you', name: 'You', initials: 'YO', tone: 'accent' }
-  if (id === 'evelyn') return { id: 'evelyn', name: 'Evelyn R.', initials: 'ER', tone: 'team' }
+  if (typeof id === 'string' && id.startsWith('gh:')) {
+    const login = id.slice(3)
+    return { id, name: login, initials: login.slice(0, 2).toUpperCase(), tone: 'team' }
+  }
   return state.members.find(m => m.id === id) ?? { id, name: id, initials: '?', tone: 'neutral' }
 }
 

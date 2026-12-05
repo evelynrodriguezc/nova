@@ -2,17 +2,34 @@
  * Read-only view of a public GitHub account. No token: 60 requests/hour per IP,
  * so results are cached in localStorage for 15 minutes and failures stay silent.
  */
-export const GITHUB_USER = 'evelynrodriguezc'
-const CACHE_KEY = 'nova:gh'
+export const DEFAULT_USER = 'evelynrodriguezc'
+const USER_KEY = 'nova:gh-user'
 const TTL = 15 * 60 * 1000
 const API = 'https://api.github.com'
 
 const headers = { Accept: 'application/vnd.github+json' }
 
+export class GithubError extends Error {
+  constructor(status, message) { super(message); this.status = status }
+}
+
 async function get(path) {
   const res = await fetch(`${API}${path}`, { headers })
-  if (!res.ok) throw new Error(`${res.status} ${path}`)
+  if (res.status === 404) throw new GithubError(404, 'not found')
+  if (res.status === 403 || res.status === 429) throw new GithubError(403, 'rate limited')
+  if (!res.ok) throw new GithubError(res.status, `${res.status}`)
   return res.json()
+}
+
+export function savedUser() {
+  try { return localStorage.getItem(USER_KEY) || DEFAULT_USER } catch { return DEFAULT_USER }
+}
+export function saveUser(user) {
+  try { localStorage.setItem(USER_KEY, user) } catch { /* ignore */ }
+}
+export function normalizeUser(input) {
+  const s = String(input ?? '').trim().replace(/^https?:\/\/(www\.)?github\.com\//i, '').replace(/^@/, '').split('/')[0]
+  return /^[A-Za-z0-9-]{1,39}$/.test(s) ? s : null
 }
 
 /** "owner/name" or an API URL ending in ".../repos/owner/name" → "name" */
@@ -33,23 +50,24 @@ function mapEvents(raw) {
       const key = `${repo}:${day}`
       const prev = seen.get(key)
       if (prev) { prev.count += 1; prev.action = `pushed ${prev.count} times to`; continue }
-      const ev = { id: `gh-${e.id}`, at: e.created_at, actorId: 'evelyn', type: 'github', action: 'pushed to', target: repo, url, count: 1 }
+      const ev = { id: `gh-${e.id}`, at: e.created_at, actorId: `gh:${e.actor.login}`, type: 'github', action: 'pushed to', target: repo, url, count: 1 }
       seen.set(key, ev)
       out.push(ev)
     } else if (e.type === 'IssueCommentEvent') {
-      out.push({ id: `gh-${e.id}`, at: e.created_at, actorId: 'evelyn', type: 'github', action: 'commented on', target: `#${e.payload.issue.number} in ${repo}`, url: e.payload.issue.html_url })
+      out.push({ id: `gh-${e.id}`, at: e.created_at, actorId: `gh:${e.actor.login}`, type: 'github', action: 'commented on', target: `#${e.payload.issue.number} in ${repo}`, url: e.payload.issue.html_url })
     } else if (e.type === 'PullRequestEvent') {
-      out.push({ id: `gh-${e.id}`, at: e.created_at, actorId: 'evelyn', type: 'github', action: `${e.payload.action} pull request`, target: `#${e.payload.number} in ${repo}`, url: e.payload.pull_request.html_url })
+      out.push({ id: `gh-${e.id}`, at: e.created_at, actorId: `gh:${e.actor.login}`, type: 'github', action: `${e.payload.action} pull request`, target: `#${e.payload.number} in ${repo}`, url: e.payload.pull_request.html_url })
     } else if (e.type === 'CreateEvent' && e.payload.ref_type === 'repository') {
-      out.push({ id: `gh-${e.id}`, at: e.created_at, actorId: 'evelyn', type: 'github', action: 'created', target: repo, url })
+      out.push({ id: `gh-${e.id}`, at: e.created_at, actorId: `gh:${e.actor.login}`, type: 'github', action: 'created', target: repo, url })
     }
   }
   return out.slice(0, 12)
 }
 
-export async function fetchGithub(user = GITHUB_USER) {
+export async function fetchGithub(user = DEFAULT_USER) {
+  const cacheKey = `nova:gh:${user.toLowerCase()}`
   try {
-    const cached = JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null')
+    const cached = JSON.parse(localStorage.getItem(cacheKey) ?? 'null')
     if (cached && Date.now() - cached.fetchedAt < TTL) return cached
   } catch { /* ignore */ }
 
@@ -57,18 +75,19 @@ export async function fetchGithub(user = GITHUB_USER) {
     get(`/users/${user}/events/public?per_page=30`),
     get(`/users/${user}/repos?sort=pushed&per_page=4`),
   ])
-  const issueLists = await Promise.all(
-    repos.map(r => get(`/repos/${r.full_name}/issues?state=open&per_page=10`).catch(() => [])),
+  // Oldest open pull requests first: those are the ones waiting.
+  const pullLists = await Promise.all(
+    repos.map(r => get(`/repos/${r.full_name}/pulls?state=open&sort=created&direction=asc&per_page=10`).catch(() => [])),
   )
-  const pulls = issueLists.flat()
-    .filter(i => i.pull_request)
+  const pulls = pullLists.flat()
     .map(i => ({
       id: `pr-${i.id}`,
-      repo: short(i.repository_url),
+      repo: short(i.base?.repo?.full_name ?? i.html_url.split('/pull/')[0]),
       number: i.number,
       title: i.title,
       openedAt: i.created_at,
       url: i.html_url,
+      draft: Boolean(i.draft),
       bot: i.user?.type === 'Bot' || /\[bot\]$/.test(i.user?.login ?? ''),
     }))
 
@@ -79,6 +98,6 @@ export async function fetchGithub(user = GITHUB_USER) {
     pulls,
     repos: repos.map(r => ({ name: r.name, pushedAt: r.pushed_at, url: r.html_url, language: r.language })),
   }
-  try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)) } catch { /* ignore */ }
+  try { localStorage.setItem(cacheKey, JSON.stringify(data)) } catch { /* ignore */ }
   return data
 }

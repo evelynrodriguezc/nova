@@ -54,7 +54,7 @@ function Connection({ name, on = false, detail = 'not connected', href }) {
 }
 
 export default function WorkflowAutomation() {
-  const { state, act, now, github } = useWorkspace()
+  const { state, act, now, github, githubUser } = useWorkspace()
   const active = state.workflows.filter(w => w.active).length
   const totalHours = state.workflows.reduce((s, w) => s + workflowStats(w, now).hoursSaved, 0)
 
@@ -75,7 +75,7 @@ export default function WorkflowAutomation() {
         {/* Connections: only what is actually wired. */}
         <div className="mt-4 bg-surface-2 rounded-[28px] px-5 sm:px-6 py-5 flex flex-wrap items-center gap-x-8 gap-y-3">
           <p className="text-[13px] text-fg-subtle mr-auto">Connections</p>
-          <Connection name="GitHub" on={Boolean(github)} detail={github ? `read-only · ${github.pulls.length} open PRs · fetched ${formatRelative(new Date(github.fetchedAt).toISOString())}` : 'offline'} href={github ? `https://github.com/${github.user}` : undefined} />
+          <Connection name="GitHub" on={Boolean(github)} detail={github ? `${githubUser} · read-only · ${github.pulls.length} open PRs · fetched ${formatRelative(new Date(github.fetchedAt).toISOString())}` : 'offline'} href={github ? `https://github.com/${github.user}` : undefined} />
           <Connection name="Slack" />
           <Connection name="Linear" />
           <Connection name="Notion" />

@@ -7,7 +7,7 @@ import { useNow } from '../lib/useNow'
 import { deriveInsights } from '../insights/rules'
 import { snapshot, describeDiff } from './receipt'
 import { useToast } from '../components/ui/toast/useToast'
-import { fetchGithub } from '../github/client'
+import { fetchGithub, savedUser, saveUser, GithubError } from '../github/client'
 
 function init() {
   const saved = loadWorkspace()
@@ -29,11 +29,25 @@ export function WorkspaceProvider({ children }) {
   const [autopilot, setAutopilot] = useState(() => !(loadWorkspace()?.touched))
   const [autoLeaving, setAutoLeaving] = useState(null)
   const [github, setGithub] = useState(null)
+  const [githubUser, setGithubUserState] = useState(savedUser)
+  const [githubStatus, setGithubStatus] = useState('loading')
 
   useEffect(() => {
     let alive = true
-    fetchGithub().then(d => { if (alive) setGithub(d) }).catch(() => {})
+    fetchGithub(githubUser)
+      .then(d => { if (!alive) return; setGithub(d); setGithubStatus('ok') })
+      .catch(err => {
+        if (!alive) return
+        setGithubStatus(err instanceof GithubError && err.status === 404 ? 'not-found' : err instanceof GithubError && err.status === 403 ? 'rate-limited' : 'error')
+        if (githubUser !== savedUser()) return
+      })
     return () => { alive = false }
+  }, [githubUser])
+
+  const setGithubUser = useCallback((user) => {
+    saveUser(user)
+    setGithubStatus('loading')
+    setGithubUserState(user)
   }, [])
   const firstTick = useRef(true)
   const stateRef = useRef(state)
@@ -94,8 +108,8 @@ export function WorkspaceProvider({ children }) {
   }, [running, top, act])
 
   const value = useMemo(
-    () => ({ state, dispatch, act, now, insights, lastRun, simulated: offset !== 0, autopilot: running, setAutopilot, autoLeaving, github }),
-    [state, act, now, insights, lastRun, offset, running, autoLeaving, github],
+    () => ({ state, dispatch, act, now, insights, lastRun, simulated: offset !== 0, autopilot: running, setAutopilot, autoLeaving, github, githubUser, githubStatus, setGithubUser }),
+    [state, act, now, insights, lastRun, offset, running, autoLeaving, github, githubUser, githubStatus, setGithubUser],
   )
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>

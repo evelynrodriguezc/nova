@@ -4,6 +4,8 @@ import { reducer } from '../store/reducer.js'
 import { projectsWithProgress, stats, dailySeries, memberLoad, weeklySummary, recentEvents } from '../store/selectors.js'
 import { snapshot, describeDiff } from '../store/receipt.js'
 import { formatRelative, numberWord } from '../lib/format.js'
+import { memberById } from '../store/selectors.js'
+import { normalizeUser } from '../github/client.js'
 import { DAY, HOUR } from '../lib/format.js'
 
 const NOW = Date.parse('2026-12-04T16:40:00Z')
@@ -85,5 +87,19 @@ describe('format', () => {
     expect(numberWord(0)).toBe('No')
     expect(numberWord(5)).toBe('Five')
     expect(numberWord(12)).toBe('12')
+  })
+})
+
+describe('github', () => {
+  it('normalizes user input', () => {
+    expect(normalizeUser(' torvalds ')).toBe('torvalds')
+    expect(normalizeUser('@torvalds')).toBe('torvalds')
+    expect(normalizeUser('https://github.com/torvalds/linux')).toBe('torvalds')
+    expect(normalizeUser('not a user!')).toBeNull()
+    expect(normalizeUser('')).toBeNull()
+  })
+
+  it('turns a gh: actor id into a member', () => {
+    expect(memberById(createSeed(NOW), 'gh:torvalds')).toMatchObject({ name: 'torvalds', initials: 'TO', tone: 'team' })
   })
 })
