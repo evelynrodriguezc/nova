@@ -59,33 +59,32 @@ function ProjectRow({ project, state, now, expanded, onToggle, completing, onCom
   const flash = useFlash(project.progress)
 
   return (
-    <li className={`rounded-[22px] transition-colors duration-200 hover:bg-surface has-[[aria-expanded=true]]:bg-surface ${flash ? 'pulse' : ''}`}>
-      <button onClick={onToggle} aria-expanded={expanded} className="w-full text-left px-5 sm:px-6 py-6 group">
-        <div className="flex items-start sm:items-center gap-4">
-          <div className="flex-1 min-w-0">
-            <p className="font-display text-[22px] sm:text-[24px] font-semibold tracking-[-0.015em] leading-tight text-fg transition-transform duration-150 group-hover:translate-x-0.5">
-              {project.name}
-            </p>
-            <div className="flex items-center gap-3 mt-1.5 font-mono text-[12px] text-fg-subtle tabular-nums">
-              <span><span className="text-fg">{done}</span>/{tasks.length} done</span>
-              {open.length > 0 && <span>{open.length} open</span>}
-              {owners.length > 0 && (
-                <span className="flex -space-x-1.5">
-                  {owners.map(o => <Avatar key={o.id} member={o} size="xs" className="ring-2 ring-canvas" />)}
-                </span>
-              )}
-            </div>
-            <div className="h-[6px] bg-surface-2 rounded-full overflow-hidden mt-4 max-w-xl">
-              <div className="h-full rounded-full transition-[width] duration-700" style={{ width: `${project.progress}%`, backgroundColor: BAR[project.status], transitionTimingFunction: 'var(--arrive)', transitionDelay: '120ms' }} />
-            </div>
-          </div>
-          <div className="flex items-center gap-4 shrink-0 pt-1">
-            <StatusPill status={project.status} />
-            <span className={`num text-[34px] text-fg w-20 text-right whitespace-nowrap ${flash}`}><RollingNumber value={project.progress} /><span className="text-[16px] text-fg-subtle">%</span></span>
+    <li className={`rounded-[22px] bg-surface/55 dark:bg-surface/70 transition-colors duration-200 hover:bg-surface has-[[aria-expanded=true]]:bg-surface ${flash ? 'pulse' : ''}`}>
+      <button onClick={onToggle} aria-expanded={expanded} className="w-full text-left px-5 sm:px-6 py-5 sm:py-6 group">
+        {/* Row 1: name, then percentage + chevron. Row 2: counts, owners, status. */}
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 items-start">
+          <p className="font-display text-[22px] sm:text-[24px] font-semibold tracking-[-0.015em] leading-tight text-fg transition-transform duration-150 group-hover:translate-x-0.5">
+            {project.name}
+          </p>
+          <span className="flex items-center gap-3 shrink-0">
+            <span className={`num text-[30px] sm:text-[34px] text-fg whitespace-nowrap ${flash}`}><RollingNumber value={project.progress} /><span className="text-[16px] text-fg-subtle">%</span></span>
             <svg width="14" height="14" viewBox="0 0 12 12" fill="none" aria-hidden="true" className={`text-fg-subtle transition-transform duration-200 ${expanded ? 'rotate-90' : ''}`}>
               <path d="M4 2L8 6L4 10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-          </div>
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-2 font-mono text-[12px] text-fg-subtle tabular-nums">
+          <span className="whitespace-nowrap"><span className="text-fg">{done}</span>/{tasks.length} done</span>
+          {open.length > 0 && <span className="whitespace-nowrap">{open.length} open</span>}
+          {owners.length > 0 && (
+            <span className="flex -space-x-1.5">
+              {owners.map(o => <Avatar key={o.id} member={o} size="xs" className="ring-2 ring-canvas" />)}
+            </span>
+          )}
+          <span className="ml-auto"><StatusPill status={project.status} /></span>
+        </div>
+        <div className="h-[6px] bg-surface-2 rounded-full overflow-hidden mt-4 max-w-xl">
+          <div className="h-full rounded-full transition-[width] duration-700" style={{ width: `${project.progress}%`, backgroundColor: BAR[project.status], transitionTimingFunction: 'var(--arrive)', transitionDelay: '120ms' }} />
         </div>
       </button>
 
@@ -133,10 +132,10 @@ export default function Dashboard() {
         />
 
         <div className="flex items-center justify-between gap-4 mb-4 px-2">
-          <p className="font-mono text-[12px] text-fg-subtle">{projects.length} {projects.length === 1 ? 'project' : 'projects'}</p>
+          <p className="font-mono text-[12px] text-fg-subtle whitespace-nowrap">{projects.length} {projects.length === 1 ? 'project' : 'projects'}</p>
           <Segmented options={FILTERS} value={filter} onChange={setFilter} label="Filter projects" />
         </div>
-        <ul className="bg-surface-2 rounded-[28px] p-2 space-y-1">
+        <ul className="bg-surface-2 rounded-[28px] p-2 space-y-1.5">
           {projects.length === 0 && <li className="py-10 text-center font-mono text-[12px] text-fg-subtle">no projects match</li>}
           {projects.map(p => (
             <ProjectRow key={p.id} project={p} state={state} now={now} expanded={expanded === p.id}

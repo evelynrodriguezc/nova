@@ -6,7 +6,7 @@ export default function Footer() {
   return (
     <footer className="bg-surface-2 py-7 px-5 sm:px-6">
       <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-[13px] text-fg-subtle">
-        <p><span className="text-fg font-medium">Nova</span> · by Evelyn Rodríguez</p>
+        <p><span className="text-fg font-medium">Nova</span> · by <a href="https://evelynr.dev" target="_blank" rel="noreferrer" className="link-draw text-fg-muted hover:text-fg">Evelyn Rodríguez</a></p>
         <div className="flex items-center gap-5">
           <button onClick={() => act({ type: 'reset' }, 'Demo reset')} className="link-draw hover:text-fg-muted">reset</button>
           <a href={REPO_URL} target="_blank" rel="noreferrer" className="link-draw hover:text-fg-muted">github ↗</a>

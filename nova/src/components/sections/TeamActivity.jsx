@@ -78,10 +78,12 @@ export default function TeamActivity() {
           meta={github ? `${state.events.length} events · ${github.events.length} live from GitHub` : `${state.events.length} events`}
         />
 
-        <div className="grid lg:grid-cols-[1.4fr_1fr] gap-x-16 gap-y-14">
+        <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-x-16 gap-y-14">
           <div>
-            <div className="mb-3 pl-[87px] sm:pl-[114px]">
-              <Segmented options={FILTERS} value={filter} onChange={setFilter} label="Filter activity" />
+            <div className="mb-3 sm:pl-[114px] overflow-x-auto -mx-5 px-5 sm:mx-0 sm:px-0 [scrollbar-width:none]">
+              <div className="min-w-max">
+                <Segmented options={FILTERS} value={filter} onChange={setFilter} label="Filter activity" />
+              </div>
             </div>
             <ul className="relative">
               <span aria-hidden="true" className="absolute top-2 bottom-2 left-[78px] sm:left-[102px] w-px bg-line" />

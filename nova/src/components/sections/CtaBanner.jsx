@@ -18,7 +18,7 @@ export default function CtaBanner() {
   return (
     <section className="px-5 sm:px-6 py-16 sm:py-24">
       <div className="max-w-6xl mx-auto">
-        <div className="bg-surface-2 rounded-[28px] p-6 sm:p-10 grid lg:grid-cols-[1.2fr_1fr] gap-x-16 gap-y-10">
+        <div className="bg-surface-2 rounded-[28px] p-6 sm:p-10 grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-x-16 gap-y-10">
           <div>
             <p className="inline-flex items-center gap-2 text-[13px] text-fg-subtle mb-4">
               <Star size={11} className="text-accent-fg" /> this tab, this session

@@ -52,7 +52,7 @@ export default function AIInsights() {
           meta={`${insights.length} firing now`}
         />
 
-        <div className="grid lg:grid-cols-[1.2fr_1fr] gap-x-16 gap-y-14">
+        <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-x-16 gap-y-14">
           <div>
             <p className="font-mono text-[12px] text-fg-subtle">{formatDateRange(w.from, w.to)}</p>
             <p className="voice text-[30px] sm:text-[36px] leading-[1.15] text-fg mt-3 max-w-lg">
@@ -70,11 +70,11 @@ export default function AIInsights() {
             </div>
           </div>
 
-          <ol className="bg-surface-2 rounded-[28px] p-2 self-start">
+          <ol className="bg-surface-2 rounded-[28px] p-2 self-start space-y-1.5">
             {RULES.map((r, i) => {
               const n = firedByRule[r.id]
               return (
-                <li key={r.id} className="grid grid-cols-[44px_1fr_auto] gap-x-3 px-4 py-4 rounded-[20px] transition-colors duration-200 hover:bg-surface">
+                <li key={r.id} className="grid grid-cols-[44px_1fr_auto] gap-x-3 px-4 py-4 rounded-[20px] bg-surface/55 dark:bg-surface/70 transition-colors duration-200 hover:bg-surface">
                   <span className="num text-[26px] text-fg-subtle/60">0{i + 1}</span>
                   <div>
                     <p className="text-[15px] font-medium text-fg">{r.name}</p>
