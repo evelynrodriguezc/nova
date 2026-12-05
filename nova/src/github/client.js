@@ -1,6 +1,7 @@
 /**
- * Read-only view of a public GitHub account. No token: 60 requests/hour per IP,
- * so results are cached in localStorage for 15 minutes and failures stay silent.
+ * Read-only view of a public GitHub account, through /api/github in production
+ * and straight from the public API (60 requests/hour per IP) when the proxy is
+ * missing. Results are cached in localStorage for 15 minutes.
  */
 export const DEFAULT_USER = 'evelynrodriguezc'
 const USER_KEY = 'nova:gh-user'
@@ -86,15 +87,24 @@ function mapEvents(raw) {
   return out.slice(0, 12)
 }
 
-export async function fetchGithub(user = DEFAULT_USER, { force = false } = {}) {
-  const cacheKey = `nova:gh:${user.toLowerCase()}`
-  if (!force) {
-    try {
-      const cached = JSON.parse(localStorage.getItem(cacheKey) ?? 'null')
-      if (cached && Date.now() - cached.fetchedAt < TTL) return cached
-    } catch { /* ignore */ }
-  }
+/**
+ * Production goes through /api/github (one shared token, CDN-cached). Returns
+ * null when the proxy is not there or not configured, e.g. on the Vite dev
+ * server, so the caller can fall back to the public API.
+ */
+async function viaProxy(user) {
+  let res
+  try {
+    res = await fetch(`/api/github?user=${encodeURIComponent(user.toLowerCase())}`)
+  } catch { return null }
+  if (!res.headers.get('x-nova-proxy')) return null
+  if (res.status === 404) throw new GithubError(404, 'not found')
+  if (res.status === 429) throw new GithubError(403, 'rate limited')
+  if (!res.ok) return null
+  return res.json()
+}
 
+async function direct(user) {
   const [events, repos] = await Promise.all([
     get(`/users/${user}/events/public?per_page=30`),
     get(`/users/${user}/repos?sort=pushed&per_page=4`),
@@ -105,7 +115,20 @@ export async function fetchGithub(user = DEFAULT_USER, { force = false } = {}) {
     repos.map(r => get(`/repos/${r.full_name}/pulls?state=open&sort=created&direction=asc&per_page=10`)
       .catch(err => { if (err instanceof GithubError && err.status === 403) throw err; return [] })),
   )
-  const pulls = pullLists.flat()
+  return { events, repos, pulls: pullLists.flat() }
+}
+
+export async function fetchGithub(user = DEFAULT_USER, { force = false } = {}) {
+  const cacheKey = `nova:gh:${user.toLowerCase()}`
+  if (!force) {
+    try {
+      const cached = JSON.parse(localStorage.getItem(cacheKey) ?? 'null')
+      if (cached && Date.now() - cached.fetchedAt < TTL) return cached
+    } catch { /* ignore */ }
+  }
+
+  const { events, repos, pulls: rawPulls } = (await viaProxy(user)) ?? (await direct(user))
+  const pulls = rawPulls
     .map(i => ({
       id: `pr-${i.id}`,
       repo: short(i.base?.repo?.full_name ?? i.html_url.split('/pull/')[0]),
