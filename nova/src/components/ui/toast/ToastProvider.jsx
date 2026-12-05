@@ -20,7 +20,7 @@ export function ToastProvider({ children }) {
 
   const toast = useCallback((message, { duration = 4200 } = {}) => {
     const id = ++nextId
-    setToasts(list => [...list.slice(-2), { id, message }])
+    setToasts(list => [...list.slice(-2), { id, message, duration }])
     timers.current.set(id, setTimeout(() => dismiss(id), duration))
   }, [dismiss])
 
@@ -32,8 +32,9 @@ export function ToastProvider({ children }) {
           <div
             key={t.id}
             data-state={t.leaving ? 'leaving' : 'in'}
-            className="toast pointer-events-auto flex items-center gap-3 bg-fg text-canvas font-mono text-[12px] px-4 py-2.5 rounded-md shadow-lg max-w-md"
+            className="toast pointer-events-auto relative overflow-hidden flex items-center gap-3 bg-fg text-canvas font-mono text-[12px] px-4 py-2.5 rounded-xl shadow-lg max-w-md"
           >
+            <span aria-hidden="true" className="toast-bar absolute left-0 bottom-0 h-[2px] w-full bg-accent-fg/70" style={{ '--life': `${t.duration}ms` }} />
             <span className="w-1.5 h-1.5 rounded-full bg-accent-fg shrink-0" />
             <span>{t.message}</span>
             <button onClick={() => dismiss(t.id)} aria-label="Dismiss" className="ml-1 opacity-60 hover:opacity-100">×</button>

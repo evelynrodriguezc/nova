@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTheme } from '../../theme/useTheme'
 import Button from '../ui/Button'
 import Star from '../ui/Star'
@@ -48,6 +48,55 @@ function ThemeToggle({ className = '' }) {
 
 const linkClass = 'text-fg-muted hover:text-fg hover:bg-surface-2'
 
+/** Desktop links with a pill that slides to the section currently in view. */
+function SectionLinks() {
+  const [active, setActive] = useState('#brief')
+  const refs = useRef({})
+  const [pill, setPill] = useState({ left: 0, width: 0, ready: false })
+
+  useEffect(() => {
+    const sections = NAV_LINKS.map(l => document.querySelector(l.href)).filter(Boolean)
+    const io = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter(e => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0]
+        if (visible) setActive(`#${visible.target.id}`)
+      },
+      { rootMargin: '-40% 0px -50% 0px', threshold: [0, 0.2, 0.5] },
+    )
+    sections.forEach(s => io.observe(s))
+    return () => io.disconnect()
+  }, [])
+
+  useEffect(() => {
+    const el = refs.current[active]
+    if (!el) return
+    const update = () => setPill({ left: el.offsetLeft, width: el.offsetWidth, ready: true })
+    update()
+    window.addEventListener('resize', update)
+    return () => window.removeEventListener('resize', update)
+  }, [active])
+
+  return (
+    <nav className="hidden md:flex relative items-center gap-0.5" aria-label="Sections">
+      <span
+        aria-hidden="true"
+        className="absolute top-0 bottom-0 rounded-full bg-surface-2 transition-[left,width] duration-500"
+        style={{ left: pill.left, width: pill.width, opacity: pill.ready ? 1 : 0, transitionTimingFunction: 'var(--spring)' }}
+      />
+      {NAV_LINKS.map(link => (
+        <a
+          key={link.href}
+          href={link.href}
+          ref={el => { refs.current[link.href] = el }}
+          className={`relative z-10 px-3 py-1.5 text-[13px] rounded-full transition-colors duration-200 ${active === link.href ? 'text-fg' : 'text-fg-muted hover:text-fg'}`}
+        >
+          {link.label}
+        </a>
+      ))}
+    </nav>
+  )
+}
+
 export default function Navbar() {
   const [open, setOpen] = useState(false)
 
@@ -60,13 +109,7 @@ export default function Navbar() {
           <span className="text-[15px] font-semibold tracking-tight text-fg">Nova</span>
         </a>
 
-        <nav className="hidden md:flex items-center gap-0.5" aria-label="Sections">
-          {NAV_LINKS.map(link => (
-            <a key={link.href} href={link.href} className={`px-3 py-1.5 text-[13px] rounded-md transition-colors duration-150 ${linkClass}`}>
-              {link.label}
-            </a>
-          ))}
-        </nav>
+        <SectionLinks />
 
         <div className="flex items-center justify-end gap-2">
           <ThemeToggle />

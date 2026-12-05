@@ -47,7 +47,7 @@ function EventRow({ event, state, now, index }) {
 function LoadRow({ member, open, max }) {
   const flash = useFlash(open)
   return (
-    <li>
+    <li className={`rounded-xl -mx-3 px-3 py-1 ${flash ? 'pulse' : ''}`}>
       <div className="flex items-baseline justify-between gap-3">
         <p className="text-[15px] font-medium text-fg">{member.name} <span className="font-mono text-[12px] font-normal text-fg-subtle ml-1">{member.role}</span></p>
         <span className={`num text-[24px] text-fg ${flash}`}><RollingNumber value={open} /></span>

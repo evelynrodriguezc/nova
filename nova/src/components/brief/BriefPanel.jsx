@@ -109,11 +109,40 @@ export default function BriefPanel({ limit = 4 }) {
   const latest = state.events[0]
   const actor = latest ? memberById(state, latest.actorId) : null
 
+  // When a new event lands, a small star flies from the mark to the event line.
+  const rootRef = useRef(null)
+  const starRef = useRef(null)
+  const lineRef = useRef(null)
+  const firstEvent = useRef(true)
+  useEffect(() => {
+    if (firstEvent.current) { firstEvent.current = false; return }
+    const root = rootRef.current, a = starRef.current, b = lineRef.current
+    if (!root || !a || !b || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const r = root.getBoundingClientRect(), ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect()
+    const el = document.createElement('span')
+    el.className = 'absolute pointer-events-none text-accent-fg z-20'
+    el.style.left = `${ra.left - r.left}px`
+    el.style.top = `${ra.top - r.top}px`
+    el.innerHTML = '<svg width="14" height="14" viewBox="0 0 32 32" fill="currentColor"><path d="M16 1.5C16.6 10.2 21.8 15.4 30.5 16C21.8 16.6 16.6 21.8 16 30.5C15.4 21.8 10.2 16.6 1.5 16C10.2 15.4 15.4 10.2 16 1.5Z"/></svg>'
+    root.appendChild(el)
+    const dx = rb.left - ra.left - 2, dy = rb.top - ra.top + 1
+    const anim = el.animate(
+      [
+        { transform: 'translate(0,0) rotate(0deg) scale(1)', opacity: 1 },
+        { transform: `translate(${dx * 0.5}px, ${dy * 0.35}px) rotate(180deg) scale(1.4)`, opacity: 1, offset: 0.55 },
+        { transform: `translate(${dx}px, ${dy}px) rotate(360deg) scale(0.6)`, opacity: 0 },
+      ],
+      { duration: 760, easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: 'forwards' },
+    )
+    anim.onfinish = () => el.remove()
+    return () => { anim.cancel(); el.remove() }
+  }, [latest?.id])
+
   return (
-    <div className="object overflow-hidden">
+    <div className="object overflow-hidden relative" ref={rootRef}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 sm:px-6 pt-5 pb-2">
         <span className="inline-flex items-center gap-2.5 text-[15px] font-medium text-fg relative">
-          <span className="relative inline-flex">
+          <span className="relative inline-flex" ref={starRef}>
             <Star size={15} idle pulse={lastRun} className="text-accent-fg" />
             {burst > 0 && <Burst key={burst} />}
           </span>
@@ -157,7 +186,7 @@ export default function BriefPanel({ limit = 4 }) {
 
       <div className="px-5 sm:px-6 py-3.5 bg-surface-2/70 font-mono text-[12px] text-fg-subtle flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         {latest ? (
-          <span key={latest.id} className="rise min-w-0 truncate">
+          <span key={latest.id} className="rise min-w-0 truncate" ref={lineRef}>
             <span className="text-fg-muted">{actor.name}</span> {latest.action} {latest.target} · {formatRelative(latest.at, now)}
           </span>
         ) : <span />}

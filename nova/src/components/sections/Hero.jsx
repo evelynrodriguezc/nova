@@ -1,12 +1,12 @@
 import BriefPanel from '../brief/BriefPanel'
 import { useWorkspace } from '../../store/useWorkspace'
 import { numberWord } from '../../lib/format'
-import { useFlash } from '../../lib/useAnimatedNumber'
+import RollingWord from '../ui/RollingWord'
 
 export default function Hero() {
   const { insights } = useWorkspace()
   const n = insights.length
-  const flash = useFlash(n)
+  const rest = n === 0 ? [] : [n === 1 ? 'thing' : 'things', n === 1 ? 'is' : 'are', 'going', 'to', 'slip', 'this', 'week.']
 
   return (
     <section id="brief" className="pt-28 sm:pt-36 pb-16 sm:pb-24 px-5 sm:px-6">
@@ -18,8 +18,10 @@ export default function Hero() {
               <span className="rise inline-block" key="zero">Nothing is going to slip this week.</span>
             ) : (
               <>
-                <span className={`rise inline-block ${flash}`} key={n}>{numberWord(n)}</span>{' '}
-                {n === 1 ? 'thing is' : 'things are'} going to slip this week.
+                <span className="rise inline-block" style={{ '--i': 0 }}><RollingWord value={numberWord(n)} /></span>
+                {rest.map((w, i) => (
+                  <span key={w} className="rise inline-block" style={{ '--i': i + 1 }}>{' '}{w}</span>
+                ))}
               </>
             )}
           </h1>

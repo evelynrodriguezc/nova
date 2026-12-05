@@ -192,6 +192,23 @@
 /* Rolling digits */
 .roll { transition: transform 600ms var(--spring); }
 
+/* Rolling word: the old one lifts out, the new one rises in. */
+@keyframes word-out { to { transform: translateY(-60%); opacity: 0; } }
+@keyframes word-in { from { transform: translateY(60%); opacity: 0; } }
+.word-out { animation: word-out 420ms var(--leave) both; }
+.word-in { animation: word-in 520ms var(--spring) both; }
+
+/* A row that just changed glows for a moment. */
+@keyframes pulse-bg { 0% { background-color: var(--accent-soft); } 100% { background-color: transparent; } }
+.pulse { animation: pulse-bg 1100ms var(--leave); }
+
+/* Toast lifetime bar */
+@keyframes drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.toast-bar { transform-origin: left; animation: drain var(--life, 4200ms) linear both; }
+
+/* Theme crossfade */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 360ms; animation-timing-function: var(--arrive); }
+
 /* A short burst of small stars when the brief is cleared. */
 @keyframes burst {
   0% { opacity: 0; transform: translate(0, 0) scale(0.4) rotate(0deg); }

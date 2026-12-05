@@ -59,7 +59,7 @@ function ProjectRow({ project, state, now, expanded, onToggle, completing, onCom
   const flash = useFlash(project.progress)
 
   return (
-    <li className="rounded-[22px] transition-colors duration-200 hover:bg-surface has-[[aria-expanded=true]]:bg-surface">
+    <li className={`rounded-[22px] transition-colors duration-200 hover:bg-surface has-[[aria-expanded=true]]:bg-surface ${flash ? 'pulse' : ''}`}>
       <button onClick={onToggle} aria-expanded={expanded} className="w-full text-left px-5 sm:px-6 py-6 group">
         <div className="flex items-start sm:items-center gap-4">
           <div className="flex-1 min-w-0">

@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { ThemeContext } from './ThemeContext'
 
 const STORAGE_KEY = 'nova:theme'
@@ -22,11 +23,20 @@ export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(readInitialTheme)
 
   const toggle = useCallback(() => {
-    setTheme(prev => {
-      const next = prev === 'dark' ? 'light' : 'dark'
-      applyTheme(next)
-      return next
-    })
+    const swap = () => {
+      flushSync(() => {
+        setTheme(prev => {
+          const next = prev === 'dark' ? 'light' : 'dark'
+          applyTheme(next)
+          return next
+        })
+      })
+    }
+    if (document.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.startViewTransition(swap)
+    } else {
+      swap()
+    }
   }, [])
 
   const value = useMemo(() => ({ theme, isDark: theme === 'dark', toggle }), [theme, toggle])
