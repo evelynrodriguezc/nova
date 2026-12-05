@@ -1,5 +1,4 @@
 import BriefPanel from '../brief/BriefPanel'
-import { REPO_URL } from '../layout/Navbar'
 import { useWorkspace } from '../../store/useWorkspace'
 import { numberWord } from '../../lib/format'
 import { useFlash } from '../../lib/useAnimatedNumber'
@@ -35,7 +34,7 @@ export default function Hero() {
           </p>
 
           <p className="font-mono text-[12px] text-fg-subtle mt-8">
-            built by <a href={REPO_URL} target="_blank" rel="noreferrer" className="link-draw text-fg-muted">Evelyn Rodríguez</a> · react, a reducer, localStorage · <a href="#signals" className="link-draw text-fg-muted">why no model →</a>
+            <a href="#signals" className="link-draw text-fg-muted">why no model →</a>
           </p>
         </div>
 
