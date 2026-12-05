@@ -130,12 +130,12 @@ export default function Dashboard() {
   }
 
   return (
-    <section id="projects" className="py-12 sm:py-24 px-5 sm:px-6">
+    <section id="projects" className="py-7 sm:py-24 px-5 sm:px-6">
       <div className="max-w-6xl mx-auto">
         <SectionHeader
           title="What's moving, what's stuck"
           lede="Tick a task. Every number on the page moves."
-          meta={`${doneCount} done · ${openTasks(state).length} open · updated ${lastUpdate ? formatRelative(lastUpdate, now) : '—'}`}
+          meta={`${doneCount} done · ${openTasks(state).length} open · updated ${lastUpdate ? formatRelative(lastUpdate, now) : 'never'}`}
         />
 
         <div className="flex items-center justify-between gap-4 mb-4 px-2">

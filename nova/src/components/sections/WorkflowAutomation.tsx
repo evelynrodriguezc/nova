@@ -20,18 +20,18 @@ function Row({ wf, now, onToggle }: { wf: Workflow; now: number; onToggle: () =>
   const st = workflowStats(wf, now)
   const flash = useFlash(wf.active)
   return (
-    <li className={`px-4 sm:px-6 py-5 sm:py-6 rounded-[22px] bg-surface/55 dark:bg-surface/70 grid grid-cols-[auto_1fr] md:grid-cols-[auto_1.1fr_1fr_auto] gap-x-4 sm:gap-x-6 gap-y-3 items-start transition-[opacity,background-color] duration-300 hover:bg-surface ${wf.active ? '' : 'opacity-50'} ${flash ? 'pulse' : ''}`}>
+    <li className={`px-4 sm:px-6 py-4 sm:py-6 rounded-[22px] bg-surface/55 dark:bg-surface/70 grid grid-cols-[auto_minmax(0,1fr)] md:grid-cols-[auto_minmax(0,1.1fr)_minmax(0,1fr)_auto] gap-x-4 sm:gap-x-6 gap-y-3 items-start transition-[opacity,background-color] duration-300 hover:bg-surface ${wf.active ? '' : 'opacity-50'} ${flash ? 'pulse' : ''}`}>
       <div className="pt-1"><Switch checked={wf.active} onChange={onToggle} label={`${wf.name} workflow`} /></div>
       <div className="min-w-0">
         <p className="font-display text-[20px] sm:text-[22px] font-semibold tracking-[-0.015em] leading-tight text-fg">{wf.name}</p>
-        <p className="text-[14px] text-fg-muted leading-relaxed mt-1.5 max-w-sm">{wf.desc}</p>
+        <p className="text-[14px] text-fg-muted leading-relaxed mt-1.5 max-w-sm max-sm:line-clamp-2">{wf.desc}</p>
       </div>
-      <p className="col-start-2 md:col-start-3 font-mono text-[12px] text-fg-muted leading-6 md:leading-7 md:pt-1.5">
+      <p className="hidden sm:block col-start-2 md:col-start-3 font-mono text-[12px] text-fg-muted leading-6 md:leading-7 md:pt-1.5">
         {wf.steps.map((step, j) => (
           <span key={step.label}>{step.label}{j < wf.steps.length - 1 && <span className={`mx-2 transition-colors duration-300 ${wf.active ? 'text-accent-fg' : 'text-line'}`}>→</span>}</span>
         ))}
       </p>
-      <div className="col-start-2 md:col-start-4 md:text-right md:pt-0.5 flex items-baseline gap-3 md:block">
+      <div className="col-start-2 md:col-start-4 md:text-right md:pt-0.5 flex flex-wrap items-baseline gap-x-3 gap-y-1 md:block">
         <p className="num text-[26px] sm:text-[30px] text-fg"><RollingNumber value={st.runs} /><span className="font-mono text-[12px] font-normal text-fg-subtle ml-1.5" style={{ fontStretch: '100%' }}>runs</span></p>
         <p className="font-mono text-[12px] text-fg-subtle md:mt-2 whitespace-nowrap">
           <span className="text-accent-fg">{st.hoursSaved.toFixed(1)}h</span> saved · <span className={st.runsLastDay >= 6 ? 'text-accent-fg' : ''}>{st.runsLastDay} today</span>
@@ -66,7 +66,7 @@ export default function WorkflowAutomation() {
   const waste = Math.round(totalWaste(state, now))
 
   return (
-    <section id="automations" className="py-12 sm:py-24 px-5 sm:px-6">
+    <section id="automations" className="py-7 sm:py-24 px-5 sm:px-6">
       <div className="max-w-6xl mx-auto">
         <SectionHeader
           title="Set up once, runs on its own"
