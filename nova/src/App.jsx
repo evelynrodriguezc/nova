@@ -6,6 +6,7 @@ import AIInsights from './components/sections/AIInsights'
 import WorkflowAutomation from './components/sections/WorkflowAutomation'
 import TeamActivity from './components/sections/TeamActivity'
 import CtaBanner from './components/sections/CtaBanner'
+import CommandPalette from './command/CommandPalette'
 
 import { useEffect } from 'react'
 import { useWorkspace } from './store/useWorkspace'
@@ -40,6 +41,7 @@ export default function App() {
         <CtaBanner />
       </main>
       <Footer />
+      <CommandPalette />
     </div>
   )
 }

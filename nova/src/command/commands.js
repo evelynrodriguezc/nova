@@ -1,0 +1,175 @@
+import { DAY } from '../lib/format.js'
+import { normalizeUser } from '../github/client.js'
+
+/**
+ * Everything the command palette can do, built from the same state the page
+ * renders. Pure: each command carries a descriptor (`run`) that the palette
+ * hands to the same `act()` the buttons use, so receipts and the activity feed
+ * behave exactly as they do with the mouse.
+ *
+ * run kinds:
+ *   { kind: 'act', action, label }   dispatch through act()
+ *   { kind: 'apply', insight }       apply a brief signal (may open a GitHub link)
+ *   { kind: 'theme' }                toggle light/dark
+ *   { kind: 'scroll', href }         jump to a section
+ *   { kind: 'github', user }         read another public GitHub account
+ *   { kind: 'prefill', text }        keep the palette open and type for the visitor
+ */
+
+export const SECTIONS = [
+  { label: 'Brief', href: '#brief' },
+  { label: 'Projects', href: '#projects' },
+  { label: 'Signals', href: '#signals' },
+  { label: 'Automations', href: '#automations' },
+  { label: 'Activity', href: '#activity' },
+]
+
+export function buildCommands({ state, insights, isDark, simulated, githubUser }) {
+  const commands = []
+
+  for (const i of insights) {
+    if (!i.action) continue
+    commands.push({
+      id: `apply:${i.key}`,
+      group: 'Signals',
+      label: i.action.label,
+      detail: i.title,
+      keywords: [i.category, i.rule],
+      run: { kind: 'apply', insight: i },
+    })
+  }
+  for (const i of insights) {
+    commands.push({
+      id: `dismiss:${i.key}`,
+      group: 'Signals',
+      label: `Dismiss: ${i.title}`,
+      detail: 'quiet for 7 days',
+      searchOnly: true,
+      keywords: [i.category],
+      run: { kind: 'act', action: { type: 'insight/dismiss', key: i.key }, label: 'Dismissed for 7 days' },
+    })
+  }
+
+  const projectName = (id) => state.projects.find(p => p.id === id)?.name ?? ''
+  for (const t of state.tasks.filter(t => t.status !== 'done')) {
+    commands.push({
+      id: `complete:${t.id}`,
+      group: 'Tasks',
+      label: `Complete ${t.title}`,
+      detail: projectName(t.projectId),
+      searchOnly: true,
+      keywords: ['done', 'finish', ...t.tags],
+      run: { kind: 'act', action: { type: 'task/complete', id: t.id }, label: `Completed ${t.title}` },
+    })
+  }
+
+  for (const w of state.workflows) {
+    const verb = w.active ? 'Pause' : 'Enable'
+    commands.push({
+      id: `workflow:${w.id}`,
+      group: 'Automations',
+      label: `${verb} ${w.name}`,
+      detail: 'automation',
+      keywords: ['workflow', 'automation', w.active ? 'stop' : 'start'],
+      run: { kind: 'act', action: { type: 'workflow/toggle', id: w.id }, label: `${w.name} ${w.active ? 'paused' : 'enabled'}` },
+    })
+  }
+
+  commands.push({
+    id: 'clock:advance',
+    group: 'Time',
+    label: 'Let a day pass',
+    detail: 'shortcut d',
+    keywords: ['+1 day', 'advance', 'tomorrow', 'time'],
+    run: { kind: 'act', action: { type: 'clock/advance', ms: DAY }, label: 'Advanced one day' },
+  })
+  if (simulated) {
+    commands.push({
+      id: 'clock:reset',
+      group: 'Time',
+      label: 'Back to today',
+      keywords: ['reset', 'time', 'now'],
+      run: { kind: 'act', action: { type: 'clock/reset' }, label: 'Back to today' },
+    })
+  }
+
+  commands.push({
+    id: 'github:prompt',
+    group: 'GitHub',
+    label: 'Read another GitHub account',
+    detail: `now ${githubUser} · type gh <username>`,
+    keywords: ['github', 'gh', 'user', 'account'],
+    run: { kind: 'prefill', text: 'gh ' },
+  })
+
+  commands.push({
+    id: 'theme',
+    group: 'View',
+    label: isDark ? 'Switch to light theme' : 'Switch to dark theme',
+    keywords: ['theme', 'dark', 'light', 'mode', 'appearance'],
+    run: { kind: 'theme' },
+  })
+  for (const s of SECTIONS) {
+    commands.push({
+      id: `go:${s.href}`,
+      group: 'View',
+      label: `Go to ${s.label}`,
+      keywords: ['jump', 'section', 'scroll'],
+      run: { kind: 'scroll', href: s.href },
+    })
+  }
+  commands.push({
+    id: 'reset',
+    group: 'View',
+    label: 'Reset the demo',
+    detail: 'fresh workspace',
+    keywords: ['restart', 'seed', 'clear'],
+    run: { kind: 'act', action: { type: 'reset' }, label: 'Demo reset' },
+  })
+
+  return commands
+}
+
+/** "gh vercel", "github @vercel", "gh https://github.com/vercel" → "vercel" */
+export function githubQuery(query) {
+  const m = /^\s*(gh|github)\s+(\S+)\s*$/i.exec(query)
+  return m ? normalizeUser(m[2]) : null
+}
+
+const norm = (s) => String(s ?? '').toLowerCase()
+
+/**
+ * Every word of the query must appear in the label, detail or keywords.
+ * Label matches rank above the rest, and a match at a word start ranks above one mid-word.
+ * Ties keep the original order, so groups stay together.
+ */
+export function filterCommands(commands, query) {
+  const words = norm(query).split(/\s+/).filter(Boolean)
+  // An empty palette shows what matters; long lists (dismiss, complete) wait for a query.
+  if (words.length === 0) return commands.filter(c => !c.searchOnly)
+
+  const scored = []
+  commands.forEach((c, index) => {
+    const label = norm(c.label)
+    const rest = norm([c.detail, ...(c.keywords ?? [])].join(' '))
+    let score = 0
+    for (const w of words) {
+      const at = label.indexOf(w)
+      if (at === 0) score += 4
+      else if (at > 0) score += label[at - 1] === ' ' ? 3 : 2
+      else if (rest.includes(w)) score += 1
+      else return
+    }
+    scored.push({ c, score, index })
+  })
+  return scored.sort((a, b) => b.score - a.score || a.index - b.index).map(s => s.c)
+}
+
+/** The result list for a query: a GitHub command when the query names an account, then matches. */
+export function resultsFor(commands, query) {
+  const user = githubQuery(query)
+  if (user) {
+    return [{ id: `github:${user}`, group: 'GitHub', label: `Read ${user} on GitHub`, detail: 'public data, read-only', run: { kind: 'github', user } }]
+  }
+  return filterCommands(commands, query)
+}

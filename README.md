@@ -14,6 +14,7 @@ Nova looks at a team's tasks, code, calendars and automations together, and spot
 - **Autopilot.** Left alone, Nova applies the strongest signal every few seconds, lets a day pass when the brief is clear, and stops after three simulated days. Any click or key hands control back to you.
 - **Live GitHub.** The activity feed and one rule read the public GitHub API: real pushes, real pull requests waiting for review. Type any username under the brief, or open `nova.evelynr.dev?gh=vercel`, and Nova reads that account instead. Requests go through a small read-only proxy ([`nova/api/github.js`](nova/api/github.js)) with one fine-grained token and a 15-minute CDN cache.
 - **Time.** Press `d` or `+1 day` and the whole workspace ages honestly: stalled reviews get worse, deadlines pass, noisy automations go quiet, dismissals expire.
+- **⌘K.** One palette for everything on the page: apply or dismiss a signal, finish a task, pause an automation, let a day pass, switch theme, or type `gh <username>` to read another GitHub account. A native `<dialog>` and an ARIA combobox, no library.
 - **Receipts.** Every action shows what it changed, computed from the same selectors the page renders: `Reassigned · signals 5→4 · Marcus 6→5 · 1 event`.
 
 ## How the "AI" works, and doesn't
@@ -46,6 +47,7 @@ nova/src
   store/        seed, reducer, selectors, storage, WorkspaceProvider, receipt
   insights/     rules.js — the eight rules
   github/       read-only client for the public GitHub API
+  command/      ⌘K palette: commands.js (pure, tested) and the dialog
   components/   brief, sections, layout, ui
   theme/        ThemeProvider, useTheme
 ```
@@ -58,7 +60,7 @@ pnpm install
 pnpm dev        # http://localhost:5173
 pnpm build      # production build to nova/dist
 pnpm lint
-pnpm test       # 47 Vitest tests: rules, reducer, selectors, GitHub proxy
+pnpm test       # 53 Vitest tests: rules, reducer, selectors, palette, GitHub proxy
 ```
 
 The rules, the reducer and the selectors are pure functions, so they are tested without a DOM: [`nova/src/__tests__`](nova/src/__tests__).

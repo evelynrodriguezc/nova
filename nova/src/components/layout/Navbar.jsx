@@ -2,6 +2,24 @@ import { useEffect, useRef, useState } from 'react'
 import { useTheme } from '../../theme/useTheme'
 import Button from '../ui/Button'
 import Star from '../ui/Star'
+import { openCommandPalette, shortcutLabel } from '../../command/open'
+
+function CommandButton() {
+  return (
+    <button
+      type="button"
+      onClick={openCommandPalette}
+      aria-label="Open command palette"
+      aria-keyshortcuts="Meta+K Control+K"
+      className="press flex items-center gap-2 px-2.5 py-1.5 rounded-full text-fg-muted hover:text-fg hover:bg-surface-2 transition-colors"
+    >
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+        <circle cx="7" cy="7" r="4.75" /><line x1="10.5" y1="10.5" x2="14" y2="14" />
+      </svg>
+      <kbd className="hidden md:inline font-mono text-[12px]">{shortcutLabel()}</kbd>
+    </button>
+  )
+}
 
 export const REPO_URL = 'https://github.com/evelynrodriguezc/nova'
 
@@ -112,6 +130,7 @@ export default function Navbar() {
         <SectionLinks />
 
         <div className="flex items-center justify-end gap-2">
+          <CommandButton />
           <ThemeToggle />
           <a href={REPO_URL} target="_blank" rel="noreferrer" className="hidden md:block">
             <Button variant="secondary" size="sm">Source ↗</Button>

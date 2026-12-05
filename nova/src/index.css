@@ -240,3 +240,9 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Command palette (⌘K): a native <dialog>, so the page behind is inert. */
+.command-palette::backdrop { background: rgb(10 6 12 / 0.5); backdrop-filter: blur(2px); }
+.command-palette[open] { animation: palette-in 260ms var(--spring) both; }
+@keyframes palette-in { from { opacity: 0; transform: translateY(-6px) scale(0.985); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .command-palette[open] { animation: none; } }
