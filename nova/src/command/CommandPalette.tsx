@@ -11,7 +11,7 @@ import { OPEN_EVENT } from './open'
  * active option, Enter runs it.
  */
 export default function CommandPalette() {
-  const { state, act, insights, simulated, githubUser, setGithubUser } = useWorkspace()
+  const { state, act, now, insights, simulated, githubUser, setGithubUser } = useWorkspace()
   const { isDark, toggle } = useTheme()
   const dialogRef = useRef<HTMLDialogElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -21,8 +21,8 @@ export default function CommandPalette() {
   const [active, setActive] = useState(0)
 
   const commands = useMemo(
-    () => (open ? buildCommands({ state, insights, isDark, simulated, githubUser }) : []),
-    [open, state, insights, isDark, simulated, githubUser],
+    () => (open ? buildCommands({ state, insights, isDark, simulated, githubUser, now }) : []),
+    [open, state, insights, isDark, simulated, githubUser, now],
   )
   const results = useMemo(() => resultsFor(commands, query), [commands, query])
   const current = Math.min(active, Math.max(0, results.length - 1))

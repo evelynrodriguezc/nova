@@ -1,5 +1,6 @@
 import { DAY } from '../lib/format'
 import { normalizeUser } from '../github/client'
+import { workflowStats } from '../store/selectors'
 import type { Action, Insight, Workspace } from '../types'
 
 export type CommandRun =
@@ -27,7 +28,11 @@ export interface CommandContext {
   isDark: boolean
   simulated: boolean
   githubUser: string
+  now: number
 }
+
+/** How many of the strongest signals an empty palette shows; the brief leads with the same ones. */
+export const TOP_SIGNALS = 3
 
 /**
  * Everything the command palette can do, built from the same state the page
@@ -52,20 +57,21 @@ export const SECTIONS = [
   { label: 'Activity', href: '#activity' },
 ]
 
-export function buildCommands({ state, insights, isDark, simulated, githubUser }: CommandContext): Command[] {
+export function buildCommands({ state, insights, isDark, simulated, githubUser, now }: CommandContext): Command[] {
   const commands: Command[] = []
 
-  for (const i of insights) {
-    if (!i.action) continue
+  insights.filter(i => i.action).forEach((i, rank) => {
+    if (!i.action) return
     commands.push({
       id: `apply:${i.key}`,
       group: 'Signals',
       label: i.action.label,
       detail: i.title,
       keywords: [i.category, i.rule],
+      searchOnly: rank >= TOP_SIGNALS,
       run: { kind: 'apply', insight: i },
     })
-  }
+  })
   for (const i of insights) {
     commands.push({
       id: `dismiss:${i.key}`,
@@ -97,7 +103,8 @@ export function buildCommands({ state, insights, isDark, simulated, githubUser }
       id: `workflow:${w.id}`,
       group: 'Automations',
       label: `${verb} ${w.name}`,
-      detail: 'automation',
+      detail: w.active ? `on · ${workflowStats(w, now).runsLastDay} runs today` : 'off',
+      searchOnly: true,
       keywords: ['workflow', 'automation', w.active ? 'stop' : 'start'],
       run: { kind: 'act', action: { type: 'workflow/toggle', id: w.id }, label: `${w.name} ${w.active ? 'paused' : 'enabled'}` },
     })
@@ -143,6 +150,7 @@ export function buildCommands({ state, insights, isDark, simulated, githubUser }
       group: 'View',
       label: `Go to ${s.label}`,
       keywords: ['jump', 'section', 'scroll'],
+      searchOnly: true,
       run: { kind: 'scroll', href: s.href },
     })
   }
@@ -152,6 +160,7 @@ export function buildCommands({ state, insights, isDark, simulated, githubUser }
     label: 'Reset the demo',
     detail: 'fresh workspace',
     keywords: ['restart', 'seed', 'clear'],
+    searchOnly: true,
     run: { kind: 'act', action: { type: 'reset' }, label: 'Demo reset' },
   })
 
