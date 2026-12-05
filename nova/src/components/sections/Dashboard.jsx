@@ -60,7 +60,7 @@ function ProjectRow({ project, state, now, expanded, onToggle, completing, onCom
 
   return (
     <li className={`rounded-[22px] bg-surface/55 dark:bg-surface/70 transition-colors duration-200 hover:bg-surface has-[[aria-expanded=true]]:bg-surface ${flash ? 'pulse' : ''}`}>
-      <button onClick={onToggle} aria-expanded={expanded} className="w-full text-left px-5 sm:px-6 py-5 sm:py-6 group">
+      <button onClick={onToggle} aria-expanded={expanded} className="w-full text-left px-4 sm:px-6 py-4 sm:py-6 group">
         {/* Row 1: name, then percentage + chevron. Row 2: counts, owners, status. */}
         <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 items-start">
           <p className="font-display text-[22px] sm:text-[24px] font-semibold tracking-[-0.015em] leading-tight text-fg transition-transform duration-150 group-hover:translate-x-0.5">
@@ -83,7 +83,7 @@ function ProjectRow({ project, state, now, expanded, onToggle, completing, onCom
           )}
           <span className="ml-auto"><StatusPill status={project.status} /></span>
         </div>
-        <div className="h-[6px] bg-surface-2 rounded-full overflow-hidden mt-4 max-w-xl">
+        <div className="h-[6px] bg-surface-2 rounded-full overflow-hidden mt-3 sm:mt-4 max-w-xl">
           <div className="h-full rounded-full transition-[width] duration-700" style={{ width: `${project.progress}%`, backgroundColor: BAR[project.status], transitionTimingFunction: 'var(--arrive)', transitionDelay: '120ms' }} />
         </div>
       </button>
@@ -104,7 +104,7 @@ function ProjectRow({ project, state, now, expanded, onToggle, completing, onCom
 export default function Dashboard() {
   const { state, act, now } = useWorkspace()
   const [filter, setFilter] = useState('all')
-  const [expanded, setExpanded] = useState(() => state.projects[0]?.id ?? null)
+  const [expanded, setExpanded] = useState(() => (window.matchMedia?.("(min-width: 640px)").matches ? state.projects[0]?.id : null) ?? null)
   const [completing, setCompleting] = useState(null)
 
   const projects = projectsWithProgress(state, now).filter(p =>
@@ -123,7 +123,7 @@ export default function Dashboard() {
   }
 
   return (
-    <section id="projects" className="py-16 sm:py-24 px-5 sm:px-6">
+    <section id="projects" className="py-12 sm:py-24 px-5 sm:px-6">
       <div className="max-w-6xl mx-auto">
         <SectionHeader
           title="What's moving, what's stuck"

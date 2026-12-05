@@ -1,7 +1,7 @@
 /** Section header: display title, short lede, live meta on the right. */
 export default function SectionHeader({ title, lede, meta }) {
   return (
-    <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+    <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6 sm:mb-10">
       <div>
         <h2 className="font-display text-[30px] sm:text-[36px] font-semibold tracking-[-0.02em] leading-[1.05] text-fg">{title}</h2>
         {lede && <p className="text-fg-muted mt-2 max-w-lg text-[15px] leading-relaxed">{lede}</p>}

@@ -36,6 +36,7 @@ function TrendLine({ data, width = 520, height = 140 }) {
 
 export default function AIInsights() {
   const { state, now, insights } = useWorkspace()
+  const [openRule, setOpenRule] = useState(null)
   const w = weeklySummary(state, now)
   const completed = state.tasks.filter(t => t.status === 'done').map(t => t.completedAt)
   const series = dailySeries(completed, now, 7, { cumulative: true })
@@ -44,7 +45,7 @@ export default function AIInsights() {
   const sign = w.change >= 0 ? '+' : ''
 
   return (
-    <section id="signals" className="py-16 sm:py-24 px-5 sm:px-6">
+    <section id="signals" className="py-12 sm:py-24 px-5 sm:px-6">
       <div className="max-w-6xl mx-auto">
         <SectionHeader
           title="How Nova decides"
@@ -52,7 +53,7 @@ export default function AIInsights() {
           meta={`${insights.length} firing now`}
         />
 
-        <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-x-16 gap-y-14">
+        <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-x-16 gap-y-10 lg:gap-y-14">
           <div>
             <p className="font-mono text-[12px] text-fg-subtle">{formatDateRange(w.from, w.to)}</p>
             <p className="voice text-[30px] sm:text-[36px] leading-[1.15] text-fg mt-3 max-w-lg">
@@ -62,7 +63,7 @@ export default function AIInsights() {
             <p className="font-mono text-[12px] text-fg-muted mt-4">
               {w.activeWorkflows} active {w.activeWorkflows === 1 ? 'automation' : 'automations'} · {w.runsThisWeek} runs · {w.hoursThisWeek.toFixed(1)}h back · {w.applied} applied
             </p>
-            <div className="mt-10">
+            <div className="mt-6 sm:mt-10">
               <TrendLine data={series} />
               <div className="flex justify-between mt-2 font-mono text-[12px] text-fg-subtle">
                 {days.map((d, i) => <span key={i}>{d}</span>)}
@@ -73,16 +74,32 @@ export default function AIInsights() {
           <ol className="bg-surface-2 rounded-[28px] p-2 self-start space-y-1.5">
             {RULES.map((r, i) => {
               const n = firedByRule[r.id]
+              const open = openRule === r.id
               return (
-                <li key={r.id} className="grid grid-cols-[44px_1fr_auto] gap-x-3 px-4 py-4 rounded-[20px] bg-surface/55 dark:bg-surface/70 transition-colors duration-200 hover:bg-surface">
-                  <span className="num text-[26px] text-fg-subtle/60">0{i + 1}</span>
-                  <div>
-                    <p className="text-[15px] font-medium text-fg">{r.name}</p>
-                    <p className="text-[14px] text-fg-muted mt-0.5 leading-relaxed">{r.description}</p>
+                <li key={r.id} className="rounded-[20px] bg-surface/55 dark:bg-surface/70 transition-colors duration-200 hover:bg-surface">
+                  {/* Mobile: tap a rule to read how it decides. Desktop: always open. */}
+                  <button
+                    type="button"
+                    onClick={() => setOpenRule(open ? null : r.id)}
+                    aria-expanded={open}
+                    className="w-full text-left grid grid-cols-[36px_1fr_auto] sm:grid-cols-[44px_1fr_auto] gap-x-3 px-4 pt-3.5 sm:pt-4 pb-3.5 lg:pb-0 lg:pointer-events-none"
+                  >
+                    <span className="num text-[22px] sm:text-[26px] text-fg-subtle/60">0{i + 1}</span>
+                    <span className="text-[15px] font-medium text-fg flex items-center gap-2 min-w-0">
+                      <span className="truncate">{r.name}</span>
+                      <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true" className={`lg:hidden shrink-0 text-fg-subtle transition-transform duration-200 ${open ? 'rotate-90' : ''}`}>
+                        <path d="M4 2L8 6L4 10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </span>
+                    <span className={`font-mono text-[12px] tabular-nums pt-1 ${n > 0 ? 'text-accent-fg' : 'text-fg-subtle'}`}>
+                      {n > 0 ? `${n} firing` : 'quiet'}
+                    </span>
+                  </button>
+                  <div className="expand" data-open={open ? 'true' : 'lg'}>
+                    <div>
+                      <p className="text-[14px] text-fg-muted leading-relaxed pl-[64px] sm:pl-[72px] pr-4 pb-4 lg:-mt-0.5">{r.description}</p>
+                    </div>
                   </div>
-                  <span className={`font-mono text-[12px] tabular-nums pt-1 ${n > 0 ? 'text-accent-fg' : 'text-fg-subtle'}`}>
-                    {n > 0 ? `${n} firing` : 'quiet'}
-                  </span>
                 </li>
               )
             })}

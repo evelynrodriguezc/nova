@@ -21,7 +21,7 @@ function EventRow({ event, state, now, index }) {
   const actor = memberById(state, event.actorId)
   const isNova = event.actorId === 'nova'
   return (
-    <li className="rise grid grid-cols-[72px_14px_1fr] sm:grid-cols-[96px_14px_1fr] gap-x-3 sm:gap-x-4 py-3 rounded-xl transition-colors duration-150 hover:bg-surface-2 pr-3" style={{ '--i': index }}>
+    <li className={`rise grid grid-cols-[72px_14px_1fr] ${index >= 6 ? "max-sm:hidden" : ""} sm:grid-cols-[96px_14px_1fr] gap-x-3 sm:gap-x-4 py-2.5 sm:py-3 rounded-xl transition-colors duration-150 hover:bg-surface-2 pr-3`} style={{ '--i': index }}>
       <span className="font-mono text-[12px] text-fg-subtle tabular-nums pt-0.5 text-right">{formatRelative(event.at, now)}</span>
       <span className="relative flex justify-center pt-[6px]">
         {isNova
@@ -70,7 +70,7 @@ export default function TeamActivity() {
   const totalOpen = load.reduce((n, l) => n + l.open.length, 0)
 
   return (
-    <section id="activity" className="py-16 sm:py-24 px-5 sm:px-6">
+    <section id="activity" className="py-12 sm:py-24 px-5 sm:px-6">
       <div className="max-w-6xl mx-auto">
         <SectionHeader
           title="Everything that happened, including what Nova did"
@@ -78,7 +78,7 @@ export default function TeamActivity() {
           meta={github ? `${state.events.length} events · ${github.events.length} live from GitHub` : `${state.events.length} events`}
         />
 
-        <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-x-16 gap-y-14">
+        <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-x-16 gap-y-10 lg:gap-y-14">
           <div>
             <div className="mb-3 sm:pl-[114px] overflow-x-auto -mx-5 px-5 sm:mx-0 sm:px-0 [scrollbar-width:none]">
               <div className="min-w-max">
@@ -93,11 +93,11 @@ export default function TeamActivity() {
           </div>
 
           <div>
-            <div className="flex items-baseline justify-between mb-5">
+            <div className="flex items-baseline justify-between mb-4 sm:mb-5">
               <p className="font-mono text-[12px] text-fg-subtle">open tasks per person</p>
               <p className="font-mono text-[12px] text-fg-subtle tabular-nums">{totalOpen} total</p>
             </div>
-            <ul className="space-y-5">
+            <ul className="space-y-3.5 sm:space-y-5">
               {load.map(({ member, open }) => <LoadRow key={member.id} member={member} open={open.length} max={maxLoad} />)}
             </ul>
           </div>

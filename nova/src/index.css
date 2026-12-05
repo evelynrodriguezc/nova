@@ -176,6 +176,8 @@
 }
 .expand > * { overflow: hidden; min-height: 0; }
 .expand[data-open="true"] { grid-template-rows: 1fr; }
+/* Open on large screens regardless of state (rules list on the Signals section). */
+@media (min-width: 64rem) { .expand[data-open="lg"] { grid-template-rows: 1fr; } }
 
 /* Task completion: the check draws, then the title is struck through. */
 .check-draw { stroke-dasharray: 20; stroke-dashoffset: 20; transition: stroke-dashoffset 200ms var(--arrive); }
