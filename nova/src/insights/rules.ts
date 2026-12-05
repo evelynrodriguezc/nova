@@ -294,9 +294,9 @@ export const RULES: { id: RuleId; name: string; description: string }[] = [
   { id: 'overload', name: 'Overloaded owner', description: 'One person holds 35%+ of all open tasks.' },
   { id: 'batchable', name: 'Batchable work', description: '3+ small unstarted tasks share a tag and an owner.' },
   { id: 'deadline-risk', name: 'Deadline risk', description: 'An open task is due within 48 hours or overdue.' },
-  { id: 'hidden-dependency', name: 'Hidden dependency', description: 'An on-track task waits on a PR whose reviewer is out before it is due.' },
-  { id: 'duplicate-workflow', name: 'Duplicate automation', description: 'Two automations share a trigger and one mostly does nothing.' },
+  { id: 'hidden-dependency', name: 'Hidden dependency', description: 'Waits on a PR whose reviewer is out.' },
+  { id: 'duplicate-workflow', name: 'Duplicate automation', description: 'Two automations doing the same job.' },
   { id: 'noisy-workflow', name: 'Noisy automation', description: 'An automation fired 6+ times in 24 hours.' },
-  { id: 'waiting-pr', name: 'Waiting pull request', description: 'A pull request on GitHub has been open for more than 3 days. Live data.' },
+  { id: 'waiting-pr', name: 'Waiting pull request', description: 'A GitHub PR has waited 3+ days. Live.' },
 ]
 export const RULE_COUNT = RULES.length
