@@ -11,14 +11,21 @@ export default function Hero() {
 
   return (
     <section id="brief" className="pt-28 sm:pt-36 pb-16 sm:pb-24 px-5 sm:px-6 border-b border-line">
-      <div className="max-w-6xl mx-auto grid lg:grid-cols-[1fr_1.1fr] gap-12 lg:gap-16 items-start">
+      <div className="max-w-6xl mx-auto grid lg:grid-cols-[1fr_1.1fr] gap-12 lg:gap-16 items-start relative">
+        <div aria-hidden="true" className="absolute -top-20 right-0 w-[520px] h-[420px] rounded-full pointer-events-none" style={{ background: 'radial-gradient(closest-side, var(--glow), transparent)', opacity: 0.6 }} />
         <div className="pt-2 lg:sticky lg:top-24">
           <h1 className="font-display text-[44px] sm:text-[58px] lg:text-[64px] font-semibold tracking-[-0.025em] leading-[0.98] text-fg">
-            <span className={`rise inline-block ${flash}`} key={n}>{numberWord(n)}</span>{' '}
-            {n === 1 ? 'thing is' : 'things are'} going to slip this week.
+            {n === 0 ? (
+              <span className="rise inline-block" key="zero">Nothing is going to slip this week.</span>
+            ) : (
+              <>
+                <span className={`rise inline-block ${flash}`} key={n}>{numberWord(n)}</span>{' '}
+                {n === 1 ? 'thing is' : 'things are'} going to slip this week.
+              </>
+            )}
           </h1>
 
-          <p className="voice text-[24px] sm:text-[28px] leading-[1.2] text-fg-muted max-w-md mt-6">
+          <p className="text-[20px] sm:text-[22px] leading-snug text-fg-muted max-w-md mt-6">
             Nova counted. Fix them here, in this tab.
           </p>
 

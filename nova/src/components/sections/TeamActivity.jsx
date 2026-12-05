@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import SectionHeader from '../ui/SectionHeader'
 import Star from '../ui/Star'
+import Segmented from '../ui/Segmented'
+import RollingNumber from '../ui/RollingNumber'
 import { useWorkspace } from '../../store/useWorkspace'
 import { recentEvents, memberById, memberLoad } from '../../store/selectors'
 import { formatRelative } from '../../lib/format'
@@ -26,8 +28,10 @@ function EventRow({ event, state, now, index }) {
           : <span className={`w-[7px] h-[7px] rounded-full relative z-10 mt-[2px] ${event.actorId === 'you' ? 'bg-accent-fg' : 'bg-team'}`} />}
       </span>
       {isNova ? (
-        <p className="voice text-[19px] leading-snug text-fg">
-          <span className="text-accent-fg">Nova</span> {event.action} {event.target}
+        <p className="text-[14px] leading-relaxed text-fg">
+          <span className="font-medium text-accent-fg">Nova</span>{' '}
+          <span className="text-fg-muted">{event.action}</span>{' '}
+          <span className="font-medium">{event.target}</span>
         </p>
       ) : (
         <p className="text-[14px] text-fg leading-relaxed">
@@ -46,7 +50,7 @@ function LoadRow({ member, open, max }) {
     <li>
       <div className="flex items-baseline justify-between gap-3">
         <p className="text-[15px] font-medium text-fg">{member.name} <span className="font-mono text-[12px] font-normal text-fg-subtle ml-1">{member.role}</span></p>
-        <span className={`num text-[24px] text-fg ${flash}`}>{open}</span>
+        <span className={`num text-[24px] text-fg ${flash}`}><RollingNumber value={open} /></span>
       </div>
       <div className="h-[6px] bg-surface-2 rounded-full overflow-hidden mt-2.5">
         <div className={`h-full rounded-full transition-[width] duration-700 ${open === max && open > 0 ? 'bg-accent-fg' : 'bg-team'}`}
@@ -76,13 +80,8 @@ export default function TeamActivity() {
 
         <div className="grid lg:grid-cols-[1.4fr_1fr] gap-x-16 gap-y-14 border-t border-line pt-6">
           <div>
-            <div className="flex items-center gap-5 mb-2 pl-[87px] sm:pl-[114px]" role="group" aria-label="Filter activity">
-              {FILTERS.map(f => (
-                <button key={f.key} onClick={() => setFilter(f.key)} aria-pressed={filter === f.key} data-on={filter === f.key}
-                  className={`link-draw font-mono text-[12px] transition-colors ${filter === f.key ? 'text-fg' : 'text-fg-subtle hover:text-fg'}`}>
-                  {f.label}
-                </button>
-              ))}
+            <div className="mb-3 pl-[87px] sm:pl-[114px]">
+              <Segmented options={FILTERS} value={filter} onChange={setFilter} label="Filter activity" />
             </div>
             <ul className="relative">
               <span aria-hidden="true" className="absolute top-2 bottom-2 left-[78px] sm:left-[102px] w-px bg-line" />

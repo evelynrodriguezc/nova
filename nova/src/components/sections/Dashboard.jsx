@@ -2,10 +2,12 @@ import { useState } from 'react'
 import SectionHeader from '../ui/SectionHeader'
 import StatusPill from '../ui/StatusPill'
 import Avatar from '../ui/Avatar'
+import Segmented from '../ui/Segmented'
+import RollingNumber from '../ui/RollingNumber'
 import { useWorkspace } from '../../store/useWorkspace'
 import { projectsWithProgress, memberById, openTasks } from '../../store/selectors'
 import { formatRelative, formatDate, DAY } from '../../lib/format'
-import { useAnimatedNumber, useFlash } from '../../lib/useAnimatedNumber'
+import { useFlash } from '../../lib/useAnimatedNumber'
 
 const FILTERS = [
   { key: 'all', label: 'All' },
@@ -29,8 +31,8 @@ function TaskRow({ task, state, now, completing, onComplete }) {
           <button
             onClick={() => onComplete(task)}
             aria-label={`Mark "${task.title}" done`}
-            className={`w-[18px] h-[18px] rounded-full border transition-all duration-200 shrink-0 flex items-center justify-center active:scale-90 ${on ? 'bg-accent border-accent' : 'border-fg-subtle/60 hover:border-accent-fg'}`}
-            style={{ transitionTimingFunction: 'var(--settle)' }}
+            className={`w-[20px] h-[20px] rounded-full border transition-all duration-300 shrink-0 flex items-center justify-center active:scale-90 ${on ? 'bg-accent border-accent scale-110' : 'border-fg-subtle/60 hover:border-accent-fg hover:scale-110'}`}
+            style={{ transitionTimingFunction: 'var(--spring)' }}
           >
             <svg viewBox="0 0 16 16" width="12" height="12" fill="none" aria-hidden="true">
               <path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="check-draw" data-on={on ? 'true' : 'false'} />
@@ -54,12 +56,11 @@ function ProjectRow({ project, state, now, expanded, onToggle, completing, onCom
   const done = tasks.filter(t => t.status === 'done').length
   const open = tasks.filter(t => t.status !== 'done')
   const owners = [...new Set(open.map(t => t.assigneeId))].slice(0, 4).map(id => memberById(state, id))
-  const pct = useAnimatedNumber(project.progress)
   const flash = useFlash(project.progress)
 
   return (
     <li className="border-b border-line">
-      <button onClick={onToggle} aria-expanded={expanded} className="w-full text-left py-7 group">
+      <button onClick={onToggle} aria-expanded={expanded} className="press w-full text-left py-7 group">
         <div className="flex items-start sm:items-center gap-4">
           <div className="flex-1 min-w-0">
             <p className="font-display text-[22px] sm:text-[24px] font-semibold tracking-[-0.015em] leading-tight text-fg transition-transform duration-150 group-hover:translate-x-0.5">
@@ -80,7 +81,7 @@ function ProjectRow({ project, state, now, expanded, onToggle, completing, onCom
           </div>
           <div className="flex items-center gap-4 shrink-0 pt-1">
             <StatusPill status={project.status} />
-            <span className={`num text-[34px] text-fg w-16 text-right ${flash}`}>{pct}<span className="text-[16px] text-fg-subtle">%</span></span>
+            <span className={`num text-[34px] text-fg w-16 text-right ${flash}`}><RollingNumber value={project.progress} /><span className="text-[16px] text-fg-subtle">%</span></span>
             <svg width="14" height="14" viewBox="0 0 12 12" fill="none" aria-hidden="true" className={`text-fg-subtle transition-transform duration-200 ${expanded ? 'rotate-90' : ''}`}>
               <path d="M4 2L8 6L4 10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
@@ -132,16 +133,9 @@ export default function Dashboard() {
           meta={`${doneCount} done · ${openTasks(state).length} open · updated ${lastUpdate ? formatRelative(lastUpdate, now) : '—'}`}
         />
 
-        <div className="flex items-baseline justify-between gap-4 border-b border-line pb-3">
+        <div className="flex items-center justify-between gap-4 border-b border-line pb-3">
           <p className="font-mono text-[12px] text-fg-subtle">{projects.length} {projects.length === 1 ? 'project' : 'projects'}</p>
-          <div className="flex items-center gap-5" role="group" aria-label="Filter projects">
-            {FILTERS.map(f => (
-              <button key={f.key} onClick={() => setFilter(f.key)} aria-pressed={filter === f.key} data-on={filter === f.key}
-                className={`link-draw font-mono text-[12px] transition-colors ${filter === f.key ? 'text-fg' : 'text-fg-subtle hover:text-fg'}`}>
-                {f.label}
-              </button>
-            ))}
-          </div>
+          <Segmented options={FILTERS} value={filter} onChange={setFilter} label="Filter projects" />
         </div>
         <ul>
           {projects.length === 0 && <li className="py-10 text-center font-mono text-[12px] text-fg-subtle">no projects match</li>}

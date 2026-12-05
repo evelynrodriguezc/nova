@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Star from '../ui/Star'
+import RollingNumber from '../ui/RollingNumber'
 import { useWorkspace } from '../../store/useWorkspace'
 import { RULE_COUNT } from '../../insights/rules'
 import { memberById } from '../../store/selectors'
 import { formatClock, formatRelative, DAY } from '../../lib/format'
-import { useFlash } from '../../lib/useAnimatedNumber'
 
 function CheckedAgo({ since }) {
   const [t, setT] = useState(() => Date.now())
@@ -16,25 +16,59 @@ function CheckedAgo({ since }) {
   return <span className="tabular-nums">checked {s < 2 ? 'just now' : `${s}s ago`}</span>
 }
 
-function InsightRow({ insight, index, leaving, onApply, onDismiss }) {
+/** Fires once: small stars fly out from the mark. */
+function Burst() {
+  const stars = Array.from({ length: 8 }, (_, i) => {
+    const a = (i / 8) * Math.PI * 2
+    const r = 34 + (i % 3) * 10
+    return { dx: `${Math.cos(a) * r}px`, dy: `${Math.sin(a) * r}px`, delay: `${(i % 4) * 30}ms` }
+  })
+  return (
+    <span aria-hidden="true" className="absolute inset-0 pointer-events-none">
+      {stars.map((s, i) => (
+        <span key={i} className="burst absolute left-1/2 top-1/2 -ml-[5px] -mt-[5px] text-accent-fg" style={{ '--dx': s.dx, '--dy': s.dy, animationDelay: s.delay }}>
+          <Star size={10} />
+        </span>
+      ))}
+    </span>
+  )
+}
+
+function InsightRow({ insight, index, open, onOpen, leaving, nudge, onApply, onDismiss }) {
   return (
     <li className="row-wrap" data-leaving={leaving ? 'true' : undefined}>
       <div>
-        <div className="rise grid grid-cols-[1fr_auto] gap-x-6 py-5" style={{ '--i': index + 1 }}>
-          <div className="min-w-0">
-            <p className="font-mono text-[12px] text-fg-subtle">{insight.category.toLowerCase()}</p>
-            <p className="voice text-[22px] sm:text-[24px] leading-[1.15] text-fg mt-1">{insight.title}</p>
-            <p className="font-mono text-[12px] text-fg-muted mt-2">{insight.evidence.join(' · ')}</p>
-            <div className="flex items-center gap-5 mt-3 text-[14px]">
-              {insight.action && (
-                <button onClick={() => onApply(insight)} className="link-draw text-accent-fg font-medium">
-                  {insight.action.label}
-                </button>
-              )}
-              <button onClick={() => onDismiss(insight)} className="link-draw text-fg-subtle hover:text-fg-muted">Dismiss</button>
+        <div className="rise" style={{ '--i': index + 1 }}>
+          <button
+            onClick={onOpen}
+            aria-expanded={open}
+            className="w-full text-left grid grid-cols-[1fr_auto] gap-x-5 items-start px-5 sm:px-6 pt-4 pb-3 group"
+          >
+            <div className="min-w-0">
+              <p className="font-mono text-[12px] text-fg-subtle">{insight.category.toLowerCase()}</p>
+              <p className="voice text-[19px] sm:text-[21px] leading-[1.2] text-fg mt-0.5 transition-colors duration-200 group-hover:text-accent-fg">{insight.title}</p>
+            </div>
+            <span className="num text-[30px] text-fg-subtle pt-2" title="confidence">
+              <RollingNumber value={insight.confidence} /><span className="text-[14px]">%</span>
+            </span>
+          </button>
+          <div className="expand" data-open={open ? 'true' : 'false'} inert={!open}>
+            <div>
+              <div className="px-5 sm:px-6 pb-5">
+                <p className="text-[14px] text-fg-muted leading-relaxed">{insight.description}</p>
+                <p className="font-mono text-[12px] text-fg-subtle mt-2">{insight.evidence.join(' · ')}</p>
+                <div className="flex items-center gap-2.5 mt-4">
+                  {insight.action && (
+                    <button onClick={() => onApply(insight)} data-on={nudge ? 'true' : 'false'}
+                      className="press px-4 py-1.5 rounded-full bg-accent text-white text-[13px] font-semibold shadow-[0_8px_24px_-10px_var(--glow)] hover:bg-accent-hover transition-colors">
+                      {insight.action.label}
+                    </button>
+                  )}
+                  <button onClick={() => onDismiss(insight)} className="press px-4 py-1.5 rounded-full text-[13px] text-fg-muted hover:bg-surface-2 transition-colors">Dismiss</button>
+                </div>
+              </div>
             </div>
           </div>
-          <span className="num text-[34px] text-fg-subtle pt-1" title="confidence">{insight.confidence}<span className="text-[16px]">%</span></span>
         </div>
       </div>
     </li>
@@ -44,56 +78,84 @@ function InsightRow({ insight, index, leaving, onApply, onDismiss }) {
 export default function BriefPanel({ limit = 4 }) {
   const { state, act, insights, now, lastRun, simulated } = useWorkspace()
   const [leaving, setLeaving] = useState(null)
-  const flash = useFlash(insights.length)
-
-  const leaveThen = (insight, action, label) => {
-    setLeaving(insight.id)
-    setTimeout(() => { setLeaving(null); act(action, label) }, 300)
-  }
-  const apply = (i) => leaveThen(i, { type: 'insight/apply', insight: i }, i.action.label)
-  const dismiss = (i) => leaveThen(i, { type: 'insight/dismiss', key: i.key }, 'Dismissed for 7 days')
+  const [open, setOpen] = useState(null)
+  const [nudge, setNudge] = useState(false)
+  const [burst, setBurst] = useState(0)
+  const wasCleared = useRef(false)
 
   const shown = insights.slice(0, limit)
   const hidden = insights.length - shown.length
   const cleared = insights.length === 0 && state.insights.applied.length > 0
+  const openId = open && shown.some(i => i.id === open) ? open : shown[0]?.id
+
+  // Idle nudge: after 4s without input, the first action asks to be pressed.
+  useEffect(() => {
+    let timer = setTimeout(() => setNudge(true), 4000)
+    const cancel = () => { clearTimeout(timer); setNudge(false) }
+    window.addEventListener('pointerdown', cancel, { once: true })
+    window.addEventListener('keydown', cancel, { once: true })
+    return () => { clearTimeout(timer); window.removeEventListener('pointerdown', cancel); window.removeEventListener('keydown', cancel) }
+  }, [])
+
+  // One burst the moment the brief empties.
+  useEffect(() => {
+    if (cleared && !wasCleared.current) {
+      const id = setTimeout(() => setBurst(b => b + 1), 0)
+      wasCleared.current = true
+      return () => clearTimeout(id)
+    }
+    if (!cleared) wasCleared.current = false
+  }, [cleared])
+
+  const leaveThen = (insight, action, label) => {
+    setLeaving(insight.id)
+    setTimeout(() => { setLeaving(null); act(action, label) }, 340)
+  }
+  const apply = (i) => leaveThen(i, { type: 'insight/apply', insight: i }, i.action.label)
+  const dismiss = (i) => leaveThen(i, { type: 'insight/dismiss', key: i.key }, 'Dismissed for 7 days')
+
   const latest = state.events[0]
   const actor = latest ? memberById(state, latest.actorId) : null
 
   return (
-    <div className="border-l border-line pl-6 sm:pl-8">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pb-4 border-b border-line">
-        <span className="inline-flex items-center gap-2.5 text-[15px] font-medium text-fg">
-          <Star size={14} idle pulse={lastRun} className="text-accent-fg" />
+    <div className="object overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 sm:px-6 py-4 border-b border-line-soft">
+        <span className="inline-flex items-center gap-2.5 text-[15px] font-medium text-fg relative">
+          <span className="relative inline-flex">
+            <Star size={15} idle pulse={lastRun} className={`text-accent-fg ${nudge ? 'star-check' : ''}`} />
+            {burst > 0 && <Burst key={burst} />}
+          </span>
           Today's brief
-          <span className={`num text-[15px] text-fg-subtle ${flash}`}>{insights.length}</span>
+          <span className="num text-[16px] text-fg-subtle"><RollingNumber value={insights.length} /></span>
         </span>
-        <span className="font-mono text-[12px] text-fg-subtle flex items-center gap-3">
+        <span className="font-mono text-[12px] text-fg-subtle flex items-center gap-2">
           <span>{formatClock(now)}{simulated ? ' · simulated' : ''}</span>
-          <button onClick={() => act({ type: 'clock/advance', ms: DAY }, 'Advanced one day')} className="link-draw text-fg-muted hover:text-fg" title="Age the workspace by one day (d)">+1 day</button>
-          {simulated && <button onClick={() => act({ type: 'clock/reset' }, 'Back to today')} className="link-draw text-fg-muted hover:text-fg">today</button>}
+          <button onClick={() => act({ type: 'clock/advance', ms: DAY }, 'Advanced one day')} className="press px-2.5 py-1 rounded-full bg-surface-2 text-fg-muted hover:text-fg" title="Age the workspace by one day (d)">+1 day</button>
+          {simulated && <button onClick={() => act({ type: 'clock/reset' }, 'Back to today')} className="press px-2.5 py-1 rounded-full bg-surface-2 text-fg-muted hover:text-fg">today</button>}
         </span>
       </div>
 
       {shown.length === 0 ? (
-        <div className="py-12">
+        <div className="px-5 sm:px-6 py-12">
           <p className="voice text-[26px] text-fg leading-tight max-w-sm">
             {cleared ? 'You cleared the week. The migration ships.' : 'Nothing is going to slip. Nova checked.'}
           </p>
-          <p className="font-mono text-[12px] text-fg-subtle mt-3">
-            {RULE_COUNT} rules · {state.tasks.length} tasks · {state.workflows.length} automations ·{' '}
-            <button onClick={() => act({ type: 'clock/advance', ms: DAY }, 'Advanced one day')} className="link-draw text-fg-muted">+1 day</button>
-            {' '}· <button onClick={() => act({ type: 'reset' }, 'Demo reset')} className="link-draw text-fg-muted">reset</button>
-          </p>
+          <div className="flex items-center gap-2.5 mt-5">
+            <button onClick={() => act({ type: 'clock/advance', ms: DAY }, 'Advanced one day')} className="press px-4 py-1.5 rounded-full bg-accent text-white text-[13px] font-semibold">Advance a day</button>
+            <button onClick={() => act({ type: 'reset' }, 'Demo reset')} className="press px-4 py-1.5 rounded-full text-[13px] text-fg-muted hover:bg-surface-2">Reset demo</button>
+          </div>
+          <p className="font-mono text-[12px] text-fg-subtle mt-5">{RULE_COUNT} rules · {state.tasks.length} tasks · {state.workflows.length} automations</p>
         </div>
       ) : (
         <ul className="divide-y divide-line-soft">
           {shown.map((i, idx) => (
-            <InsightRow key={i.id} insight={i} index={idx} leaving={leaving === i.id} onApply={apply} onDismiss={dismiss} />
+            <InsightRow key={i.id} insight={i} index={idx} open={openId === i.id} onOpen={() => setOpen(openId === i.id ? '' : i.id)}
+              leaving={leaving === i.id} nudge={nudge && idx === 0} onApply={apply} onDismiss={dismiss} />
           ))}
         </ul>
       )}
 
-      <div className="pt-4 border-t border-line font-mono text-[12px] text-fg-subtle flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+      <div className="px-5 sm:px-6 py-3 border-t border-line-soft bg-surface-2/60 font-mono text-[12px] text-fg-subtle flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         {latest ? (
           <span key={latest.id} className="rise min-w-0 truncate">
             <span className="text-fg-muted">{actor.name}</span> {latest.action} {latest.target} · {formatRelative(latest.at, now)}
