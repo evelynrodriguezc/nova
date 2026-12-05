@@ -48,7 +48,8 @@ export default function GithubTry() {
     <form onSubmit={submit} className="mt-3 bg-surface-2 rounded-[22px] sm:rounded-full pl-4 pr-1.5 py-1.5 grid sm:grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2">
       <span className="flex items-center gap-2 text-[13px] text-fg-muted min-w-0">
         <GithubMark size={15} />
-        <a href={`https://github.com/${githubUser}`} target="_blank" rel="noreferrer" className="link-draw text-fg font-medium truncate">{githubUser}</a>
+        <span className="text-fg-subtle shrink-0">Live from</span>
+        <a href={`https://github.com/${githubUser}`} target="_blank" rel="noreferrer" className="link-draw text-fg font-medium shrink-0">{githubUser}</a>
         <span className="text-fg-subtle truncate">· {status}</span>
         {githubUser !== DEFAULT_USER && githubStatus === 'ok' && (
           <button type="button" onClick={copyLink} className="link-draw text-accent-fg shrink-0">copy link</button>
@@ -61,12 +62,12 @@ export default function GithubTry() {
         <input
           value={value}
           onChange={e => { setValue(e.target.value); setInvalid(false) }}
-          placeholder="your GitHub username"
+          placeholder="any username"
           aria-label="GitHub username"
           aria-invalid={invalid}
-          className={`bg-surface rounded-full px-3.5 py-1.5 w-full sm:w-48 text-[13px] text-fg placeholder:text-fg-subtle outline-none ring-1 transition-shadow ${invalid ? 'ring-accent-fg' : 'ring-line focus:ring-accent-fg'}`}
+          className={`bg-surface rounded-full px-3.5 py-1.5 w-full sm:w-32 text-[13px] text-fg placeholder:text-fg-subtle outline-none ring-1 transition-shadow ${invalid ? 'ring-accent-fg' : 'ring-line focus:ring-accent-fg'}`}
         />
-        <button type="submit" className="press px-3.5 py-1.5 rounded-full bg-accent text-white text-[13px] font-semibold hover:bg-accent-hover shrink-0">Read</button>
+        <button type="submit" className="press px-3.5 py-1.5 rounded-full bg-accent text-white text-[13px] font-semibold hover:bg-accent-hover shrink-0">Try yours</button>
       </span>
     </form>
   )
