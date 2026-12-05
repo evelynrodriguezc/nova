@@ -1,6 +1,6 @@
 import SectionHeader from '../ui/SectionHeader'
 import { useWorkspace } from '../../store/useWorkspace'
-import { workflowStats } from '../../store/selectors'
+import { workflowStats, totalWaste } from '../../store/selectors'
 import RollingNumber from '../ui/RollingNumber'
 import { useFlash } from '../../lib/useAnimatedNumber'
 import { formatRelative } from '../../lib/format'
@@ -35,6 +35,11 @@ function Row({ wf, now, onToggle }) {
         <p className="font-mono text-[12px] text-fg-subtle md:mt-2 whitespace-nowrap">
           <span className="text-accent-fg">{st.hoursSaved.toFixed(1)}h</span> saved · <span className={st.runsLastDay >= 6 ? 'text-accent-fg' : ''}>{st.runsLastDay} today</span>
         </p>
+        {st.wastePerMonth >= 1 && (
+          <p className="font-mono text-[12px] text-accent-fg md:mt-1 whitespace-nowrap">
+            {st.emptyWeek} empty runs · ${Math.round(st.wastePerMonth)}/mo wasted
+          </p>
+        )}
       </div>
     </li>
   )
@@ -57,14 +62,15 @@ export default function WorkflowAutomation() {
   const { state, act, now, github, githubUser } = useWorkspace()
   const active = state.workflows.filter(w => w.active).length
   const totalHours = state.workflows.reduce((s, w) => s + workflowStats(w, now).hoursSaved, 0)
+  const waste = Math.round(totalWaste(state, now))
 
   return (
     <section id="automations" className="py-12 sm:py-24 px-5 sm:px-6">
       <div className="max-w-6xl mx-auto">
         <SectionHeader
           title="Set up once, runs on its own"
-          lede="Hours saved are summed from the run log. Pause one and the feed knows."
-          meta={`${active} of ${state.workflows.length} active · ${totalHours.toFixed(1)}h saved all time`}
+          lede="A run that changed nothing counts as waste, not hours saved."
+          meta={`${active} of ${state.workflows.length} active · ${totalHours.toFixed(1)}h saved${waste > 0 ? ` · $${waste}/mo wasted` : ''}`}
         />
         <ul className="bg-surface-2 rounded-[28px] p-2 space-y-1.5">
           {state.workflows.map(wf => (

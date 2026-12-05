@@ -7,9 +7,11 @@ import { HOUR, DAY } from '../lib/format.js'
  * Two problems are planted on purpose so the insight rules have something to
  * find immediately: a design review stalled for 4 days on an overloaded
  * reviewer, three batchable writing tasks, a migration task due tomorrow, and
- * a noisy automation.
+ * two automations that answer the same trigger (one of them mostly wasted),
+ * and a task that looks on track but waits on a pull request whose only
+ * reviewer is about to be out.
  */
-export const SEED_VERSION = 2
+export const SEED_VERSION = 3
 
 export function createSeed(now = Date.now()) {
   const ago = (hours) => new Date(now - hours * HOUR).toISOString()
@@ -19,7 +21,8 @@ export function createSeed(now = Date.now()) {
   const members = [
     { id: 'sarah', name: 'Sarah Kim', initials: 'SK', role: 'Product Lead', tone: 'accent', status: 'online' },
     { id: 'marcus', name: 'Marcus Reid', initials: 'MR', role: 'Design Lead', tone: 'neutral', status: 'online' },
-    { id: 'priya', name: 'Priya Shetty', initials: 'PS', role: 'Engineering', tone: 'ok', status: 'online' },
+    // planted: out at a conference from the day after tomorrow, before the quota work is due
+    { id: 'priya', name: 'Priya Shetty', initials: 'PS', role: 'Engineering', tone: 'ok', status: 'online', away: [{ from: inDays(2.5), to: inDays(7.5), reason: 'conference' }] },
     { id: 'tom', name: 'Tom Liu', initials: 'TL', role: 'Marketing', tone: 'warn', status: 'away' },
     { id: 'ana', name: 'Ana Costa', initials: 'AC', role: 'Engineering', tone: 'danger', status: 'offline' },
   ]
@@ -87,6 +90,14 @@ export function createSeed(now = Date.now()) {
     flagged: false,
   }))
 
+  // Sample pull requests in the team's own (fictional) repo, so the workspace can
+  // reason about code and calendar together. Live GitHub data is separate.
+  const pulls = [
+    { id: 'pr-418', number: 418, repo: 'api', title: 'per-tenant quota store', authorId: 'ana', reviewerId: 'priya', openedAt: daysAgo(1), approved: false },
+  ]
+  // planted: the quota config looks fine on the board, but cannot ship until #418 is approved
+  tasks.find(t => t.title === 'Per-tenant quota config').blockedBy = 'pr-418'
+
   const runsEvery = (hoursApart, count, startHoursAgo) =>
     Array.from({ length: count }, (_, i) => ago(startHoursAgo + i * hoursApart))
 
@@ -100,9 +111,12 @@ export function createSeed(now = Date.now()) {
         { label: 'Generate summary', tone: 'accent' },
         { label: 'Post to #dev-team', tone: 'ok' },
       ],
+      trigger: 'schedule:friday-17',
       active: true,
       minutesPerRun: 25,
+      costPerRun: 0.08,
       runs: runsEvery(24 * 7, 12, 30),
+      emptyRuns: [],
     },
     {
       id: 'task-triage',
@@ -113,10 +127,30 @@ export function createSeed(now = Date.now()) {
         { label: 'AI classify', tone: 'neutral' },
         { label: 'Assign + notify', tone: 'accent' },
       ],
+      trigger: 'linear:issue.created:high',
       active: true,
       minutesPerRun: 6,
-      // planted: noisy — 9 runs in the last day
-      runs: [...runsEvery(2.5, 9, 1), ...runsEvery(18, 40, 30)],
+      costPerRun: 0.12,
+      runs: [...runsEvery(6, 4, 1), ...runsEvery(18, 40, 30)],
+      emptyRuns: [],
+    },
+    {
+      // planted: duplicate of Task Triage, created three days ago. Task Triage
+      // assigns first, so most of these runs find nothing left to do.
+      id: 'escalation-alerts',
+      name: 'Escalation Alerts',
+      desc: 'When a high-priority issue lands in Linear, enrich it with AI and ping the team lead.',
+      steps: [
+        { label: 'Issue created', tone: 'warn' },
+        { label: 'AI enrich', tone: 'neutral' },
+        { label: 'Ping lead', tone: 'accent' },
+      ],
+      trigger: 'linear:issue.created:high',
+      active: true,
+      minutesPerRun: 4,
+      costPerRun: 0.35,
+      runs: runsEvery(6, 12, 1.2),
+      emptyRuns: runsEvery(6, 12, 1.2).filter((_, i) => i % 6 !== 0),
     },
     {
       id: 'meeting-prep',
@@ -127,9 +161,12 @@ export function createSeed(now = Date.now()) {
         { label: 'Gather context', tone: 'neutral' },
         { label: 'Create brief', tone: 'accent' },
       ],
+      trigger: 'calendar:event.upcoming',
       active: false,
       minutesPerRun: 15,
+      costPerRun: 0.1,
       runs: runsEvery(30, 7, 24 * 9),
+      emptyRuns: [],
     },
   ]
 
@@ -139,7 +176,7 @@ export function createSeed(now = Date.now()) {
     { id: 'e-comment', at: ago(0.4), actorId: 'marcus', type: 'comment', action: 'commented on Design review:', target: '"can\u2019t get to this until the icon set is out, sorry"' },
     { id: 'e-ai-flag', at: ago(0.6), actorId: 'nova', type: 'ai', action: 'flagged', target: 'Icon set v2 as blocking the design review' },
     { id: 'e-tom', at: ago(1.5), actorId: 'tom', type: 'task', action: 'moved back to todo', target: 'Rate limiting docs — scope changed' },
-    { id: 'e-wf', at: ago(2), actorId: 'tom', type: 'workflow', action: 'created workflow', target: 'Weekly Digest' },
+    { id: 'e-wf', at: ago(70), actorId: 'tom', type: 'workflow', action: 'created workflow', target: 'Escalation Alerts' },
     { id: 'e-sprint', at: ago(3), actorId: 'sarah', type: 'project', action: 'set ship date', target: 'Confluence → Notion · tomorrow 9am' },
     { id: 'e-ship', at: ago(5), actorId: 'ana', type: 'code', action: 'deployed', target: 'rate limit middleware to staging' },
   ]
@@ -156,6 +193,7 @@ export function createSeed(now = Date.now()) {
     projects,
     tasks,
     workflows,
+    pulls,
     events,
     insights: { dismissed: {}, applied: [] },
     clock: { offsetMs: 0 },

@@ -1,4 +1,5 @@
 import { createSeed } from './seed.js'
+import { formatDate } from '../lib/format.js'
 
 let counter = 0
 const uid = (prefix) => `${prefix}-${Date.now().toString(36)}-${(counter++).toString(36)}`
@@ -59,7 +60,11 @@ function reduce(state, action, now) {
     case 'task/complete': {
       const task = state.tasks.find(t => t.id === action.id)
       if (!task || task.status === 'done') return state
-      const next = updateTask(state, task.id, { status: 'done', completedAt: now, updatedAt: now })
+      let next = updateTask(state, task.id, { status: 'done', completedAt: now, updatedAt: now })
+      // Finishing a review task approves the pull request it was created for.
+      if (task.reviewOf) {
+        next = { ...next, pulls: (next.pulls ?? []).map(p => (p.id === task.reviewOf ? { ...p, approved: true } : p)) }
+      }
       return addEvent(next, { at: now, actorId: 'you', type: 'task', action: 'completed', target: task.title })
     }
 
@@ -105,11 +110,35 @@ function reduce(state, action, now) {
         next = addEvent(next, { at: now, actorId: 'nova', type: 'ai', action: 'flagged at risk', target: task.title })
       } else if (kind === 'open-link') {
         next = addEvent(next, { at: now, actorId: action.auto ? 'nova' : 'you', type: 'github', action: 'opened', target: `${payload.target} on GitHub`, url: payload.url })
+      } else if (kind === 'request-review') {
+        const pull = (state.pulls ?? []).find(p => p.id === payload.pullId)
+        const blocked = state.tasks.find(t => t.id === payload.taskId)
+        if (!pull || !blocked) return state
+        const review = {
+          id: uid('t'),
+          projectId: blocked.projectId,
+          title: `Review PR #${pull.number}`,
+          assigneeId: pull.reviewerId,
+          status: 'todo',
+          points: 1,
+          tags: ['review'],
+          dueAt: payload.dueAt,
+          updatedAt: now,
+          createdAt: now,
+          completedAt: null,
+          flagged: false,
+          reviewOf: pull.id,
+        }
+        next = { ...next, tasks: [...next.tasks, review], pulls: next.pulls.map(p => (p.id === pull.id ? { ...p, reviewTaskId: review.id } : p)) }
+        next = addEvent(next, {
+          at: now, actorId: 'nova', type: 'ai', action: 'asked for review',
+          target: `#${pull.number} from ${shortName(state, pull.reviewerId)} before ${formatDate(payload.dueAt)}`,
+        })
       } else if (kind === 'pause-workflow') {
         const wf = state.workflows.find(w => w.id === payload.workflowId)
         if (!wf) return state
         next = { ...next, workflows: next.workflows.map(w => (w.id === wf.id ? { ...w, active: false } : w)) }
-        next = addEvent(next, { at: now, actorId: 'nova', type: 'ai', action: 'paused noisy workflow', target: wf.name })
+        next = addEvent(next, { at: now, actorId: 'nova', type: 'ai', action: payload.reason === 'duplicate' ? 'paused duplicate workflow' : 'paused noisy workflow', target: wf.name })
       } else {
         return state
       }

@@ -37,9 +37,9 @@ describe('selectors', () => {
     expect(dailySeries(stamps, NOW, 7, { cumulative: true })).toEqual([0, 0, 0, 0, 2, 2, 3])
   })
 
-  it('hours saved are summed from run logs', () => {
+  it('hours saved are summed from run logs, skipping runs that changed nothing', () => {
     const s = stats(state, NOW)
-    const expected = state.workflows.reduce((h, w) => h + (w.runs.length * w.minutesPerRun) / 60, 0)
+    const expected = state.workflows.reduce((h, w) => h + ((w.runs.length - w.emptyRuns.length) * w.minutesPerRun) / 60, 0)
     expect(s.hoursSaved.value).toBeCloseTo(expected, 5)
   })
 

@@ -69,7 +69,8 @@ export function stats(state, now) {
 
   const points = (list) => list.reduce((s, t) => s + t.points, 0)
 
-  const runs = state.workflows.flatMap(w => w.runs.map(r => ({ at: r, minutes: w.minutesPerRun })))
+  // A run that changed nothing saved nothing.
+  const runs = state.workflows.flatMap(w => usefulRuns(w).map(r => ({ at: r, minutes: w.minutesPerRun })))
   const hours = (list) => list.reduce((s, r) => s + r.minutes, 0) / 60
   const runsThisWeek = runs.filter(r => inWindow(r.at, now, 7))
   const runsLastWeek = runs.filter(r => inWindow(r.at, now, 14, 7))
@@ -108,14 +109,44 @@ export function stats(state, now) {
   }
 }
 
+const emptySet = (workflow) => new Set(workflow.emptyRuns ?? [])
+function usefulRuns(workflow) {
+  const empty = emptySet(workflow)
+  return workflow.runs.filter(r => !empty.has(r))
+}
+
+/**
+ * What an automation wasted over the last week: runs that changed nothing,
+ * and the API credits they burned, projected to a month at the observed rate.
+ */
+export function workflowWaste(workflow, now) {
+  const empty = emptySet(workflow)
+  const week = workflow.runs.filter(r => inWindow(r, now, 7))
+  const emptyWeek = week.filter(r => empty.has(r)).length
+  if (week.length === 0) return { runsWeek: 0, emptyWeek: 0, emptyShare: 0, perMonth: 0 }
+  // Rate over the days the workflow actually ran, so a new automation is not diluted over 7.
+  const oldest = Math.min(...week.map(ts))
+  const days = Math.min(7, Math.max(1, (now - oldest) / DAY))
+  const perMonth = (emptyWeek / days) * 30 * (workflow.costPerRun ?? 0)
+  return { runsWeek: week.length, emptyWeek, emptyShare: emptyWeek / week.length, perMonth }
+}
+
+/** Monthly credits wasted by the automations that are still switched on. */
+export function totalWaste(state, now) {
+  return state.workflows.filter(w => w.active).reduce((s, w) => s + workflowWaste(w, now).perMonth, 0)
+}
+
 export function workflowStats(workflow, now) {
   const runsThisWeek = workflow.runs.filter(r => inWindow(r, now, 7)).length
   const runsLastDay = workflow.runs.filter(r => inWindow(r, now, 1)).length
+  const waste = workflowWaste(workflow, now)
   return {
     runs: workflow.runs.length,
     runsThisWeek,
     runsLastDay,
-    hoursSaved: (workflow.runs.length * workflow.minutesPerRun) / 60,
+    emptyWeek: waste.emptyWeek,
+    wastePerMonth: workflow.active ? waste.perMonth : 0,
+    hoursSaved: (usefulRuns(workflow).length * workflow.minutesPerRun) / 60,
   }
 }
 
@@ -127,7 +158,7 @@ export function weeklySummary(state, now) {
   for (const t of done) byProject[t.projectId] = (byProject[t.projectId] ?? 0) + 1
   const topId = Object.entries(byProject).sort((a, b) => b[1] - a[1])[0]?.[0]
   const top = state.projects.find(p => p.id === topId)
-  const runsThisWeek = state.workflows.reduce((n, w) => n + w.runs.filter(r => inWindow(r, now, 7)).length, 0)
+  const runsThisWeek = state.workflows.reduce((n, w) => n + usefulRuns(w).filter(r => inWindow(r, now, 7)).length, 0)
   return {
     doneThisWeek: done.length,
     change: s.tasksCompleted.change,

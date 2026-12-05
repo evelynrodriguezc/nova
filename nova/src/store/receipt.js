@@ -1,5 +1,5 @@
 import { deriveInsights } from '../insights/rules.js'
-import { projectsWithProgress, memberLoad, weeklySummary } from './selectors.js'
+import { projectsWithProgress, memberLoad, weeklySummary, totalWaste } from './selectors.js'
 
 /** A compact picture of the numbers a visitor can see, for diffing before/after an action. */
 export function snapshot(state, now, external = null) {
@@ -8,6 +8,7 @@ export function snapshot(state, now, external = null) {
     projects: Object.fromEntries(projectsWithProgress(state, now).map(p => [p.name, { progress: p.progress, status: p.status }])),
     members: Object.fromEntries(memberLoad(state).map(l => [l.member.name.split(' ')[0], l.open.length])),
     hours: Number(weeklySummary(state, now).hoursThisWeek.toFixed(1)),
+    waste: Math.round(totalWaste(state, now)),
     events: state.events.length,
   }
 }
@@ -16,6 +17,7 @@ export function snapshot(state, now, external = null) {
 export function describeDiff(a, b) {
   const parts = []
   if (a.signals !== b.signals) parts.push(`signals ${a.signals}→${b.signals}`)
+  if (a.waste !== b.waste) parts.push(`wasted $${a.waste}→$${b.waste}/mo`)
   for (const name of Object.keys(b.projects)) {
     const x = a.projects[name], y = b.projects[name]
     if (!x) continue

@@ -5,6 +5,9 @@ export const STORAGE_KEY = 'nova:v1'
 // Bump SEED_VERSION and add a step here when the shape changes.
 const migrations = {
   2: (data) => ({ ...data, clock: data.clock ?? { offsetMs: 0 } }),
+  // v3 adds automation triggers, costs and a planted duplicate. A saved v2
+  // workspace cannot show the new signal, so start again from a fresh seed.
+  3: () => null,
 }
 
 export function loadWorkspace() {
@@ -18,6 +21,7 @@ export function loadWorkspace() {
       const step = migrations[version + 1]
       if (!step) return null
       data = step(data)
+      if (!data) return null
       version += 1
     }
     return data

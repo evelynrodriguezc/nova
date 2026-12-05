@@ -1,5 +1,5 @@
-import { DAY } from '../lib/format.js'
-import { memberLoad, openTasks } from '../store/selectors.js'
+import { DAY, formatDate } from '../lib/format.js'
+import { memberLoad, openTasks, projectStatus, workflowWaste } from '../store/selectors.js'
 
 /**
  * Nova's "AI" is a deterministic rules engine that runs in the browser over the
@@ -114,20 +114,88 @@ function deadlineRisk(state, now) {
     })
 }
 
+/**
+ * A task the board calls healthy that cannot ship: it waits on a pull request
+ * with no approval, and the only reviewer is out before the due date. No single
+ * tool sees this: the board has the task, the repo has the PR, the calendar has the absence.
+ */
+function hiddenDependencies(state, now) {
+  return openTasks(state)
+    .filter(t => t.blockedBy && t.dueAt && !t.flagged && projectStatus(state, t.projectId, now) === 'on-track')
+    .flatMap(t => {
+      const pull = (state.pulls ?? []).find(p => p.id === t.blockedBy)
+      if (!pull || pull.approved || pull.reviewTaskId) return []
+      const due = ts(t.dueAt)
+      const reviewer = state.members.find(m => m.id === pull.reviewerId)
+      const out = reviewer?.away?.find(a => ts(a.from) < due && ts(a.to) > now)
+      if (!out) return []
+      const leavesLater = ts(out.from) > now
+      const first = reviewer.name.split(' ')[0]
+      const project = state.projects.find(p => p.id === t.projectId)
+      return [{
+        rule: 'hidden-dependency',
+        key: `hidden-dependency:${t.id}`,
+        category: 'Dependency',
+        tone: 'warn',
+        title: `${t.title} looks on track, but waits on #${pull.number}`,
+        description: `${project?.name ?? 'The project'} reads on track. But PR #${pull.number} (${pull.title}) has no approval, and ${first}, its only reviewer, is out ${formatDate(out.from)} to ${formatDate(out.to)}. The task is due ${formatDate(t.dueAt)}.`,
+        evidence: ['on track on the board', `#${pull.number} not approved`, `${first} out from ${formatDate(out.from)}`],
+        confidence: clamp(Math.round(75 + (due - Math.max(now, ts(out.from))) / DAY * 4), 75, 94),
+        action: leavesLater
+          ? { kind: 'request-review', label: `Ask ${shortName(reviewer)} to review before ${formatDate(out.from)}`, payload: { pullId: pull.id, taskId: t.id, dueAt: out.from } }
+          : { kind: 'flag', label: 'Flag at risk', payload: { taskId: t.id } },
+      }]
+    })
+}
+
+const dollars = (n) => `$${Math.round(n)}`
+
+/**
+ * Two active automations on the same trigger. The one whose runs mostly change
+ * nothing is the duplicate: the other one got there first.
+ */
+function duplicateWorkflows(state, now) {
+  const byTrigger = {}
+  for (const w of state.workflows.filter(w => w.active && w.trigger)) (byTrigger[w.trigger] ??= []).push(w)
+  return Object.values(byTrigger)
+    .map(group => group
+      .map(w => ({ w, ...workflowWaste(w, now) }))
+      .filter(x => x.runsWeek > 0)
+      .sort((a, b) => b.emptyShare - a.emptyShare))
+    .filter(ranked => ranked.length >= 2 && ranked[0].emptyWeek > 0)
+    .map(([dup, keep]) => ({
+      rule: 'duplicate-workflow',
+      key: `duplicate-workflow:${dup.w.id}`,
+      category: 'Waste',
+      tone: 'warn',
+      title: `${dup.w.name} duplicates ${keep.w.name}`,
+      description: `Both fire on the same trigger. ${dup.emptyWeek} of ${dup.runsWeek} ${dup.w.name} runs this week changed nothing because ${keep.w.name} got there first. About ${dollars(dup.perMonth)} a month in API credits.`,
+      evidence: ['same trigger', `${dup.emptyWeek}/${dup.runsWeek} runs did nothing`, `${dollars(dup.perMonth)}/mo`],
+      confidence: clamp(Math.round(65 + dup.emptyShare * 30), 65, 95),
+      action: { kind: 'pause-workflow', label: `Pause ${dup.w.name}`, payload: { workflowId: dup.w.id, reason: 'duplicate' } },
+    }))
+}
+
 function noisyWorkflows(state, now) {
   return state.workflows
     .filter(w => w.active)
-    .map(w => ({ w, lastDay: w.runs.filter(r => now - ts(r) < DAY).length }))
+    .map(w => {
+      const lastDay = w.runs.filter(r => now - ts(r) < DAY)
+      const empty = new Set(w.emptyRuns ?? [])
+      return { w, lastDay: lastDay.length, emptyDay: lastDay.filter(r => empty.has(r)).length, waste: workflowWaste(w, now) }
+    })
     .filter(({ lastDay }) => lastDay >= 6)
-    .map(({ w, lastDay }) => ({
+    .map(({ w, lastDay, emptyDay, waste }) => ({
       rule: 'noisy-workflow',
       key: `noisy-workflow:${w.id}`,
       category: 'Noise',
       tone: 'muted',
       title: `${w.name} fired ${lastDay} times today`,
-      description: `${lastDay} interruptions in 24 hours from one automation.`,
-      evidence: [`${lastDay} runs / 24h`],
-      confidence: clamp(60 + lastDay * 3, 60, 90),
+      description: emptyDay > 0
+        ? `${lastDay} interruptions in 24 hours, ${emptyDay} of them changed nothing. About ${dollars(waste.perMonth)} a month in API credits.`
+        : `${lastDay} interruptions in 24 hours from one automation.`,
+      evidence: [`${lastDay} runs / 24h`, ...(emptyDay > 0 ? [`${emptyDay} did nothing`] : [])],
+      confidence: clamp(60 + lastDay * 3 + emptyDay * 2, 60, 92),
       action: { kind: 'pause-workflow', label: 'Pause workflow', payload: { workflowId: w.id } },
     }))
 }
@@ -163,6 +231,8 @@ export function deriveInsights(state, now = Date.now(), external = null) {
     ...overload(state),
     ...batchable(state),
     ...deadlineRisk(state, now),
+    ...hiddenDependencies(state, now),
+    ...duplicateWorkflows(state, now),
     ...noisyWorkflows(state, now),
     ...waitingPulls(external, now),
   ]
@@ -180,6 +250,8 @@ export const RULES = [
   { id: 'overload', name: 'Overloaded owner', description: 'One person holds 35%+ of all open tasks.' },
   { id: 'batchable', name: 'Batchable work', description: '3+ small unstarted tasks share a tag and an owner.' },
   { id: 'deadline-risk', name: 'Deadline risk', description: 'An open task is due within 48 hours or overdue.' },
+  { id: 'hidden-dependency', name: 'Hidden dependency', description: 'A task on an on-track project waits on an unapproved pull request whose reviewer is out before the due date.' },
+  { id: 'duplicate-workflow', name: 'Duplicate automation', description: 'Two active automations share a trigger and one of them mostly changes nothing.' },
   { id: 'noisy-workflow', name: 'Noisy automation', description: 'An automation fired 6+ times in 24 hours.' },
   { id: 'waiting-pr', name: 'Waiting pull request', description: 'A pull request on GitHub has been open for more than 3 days. Live data.' },
 ]
