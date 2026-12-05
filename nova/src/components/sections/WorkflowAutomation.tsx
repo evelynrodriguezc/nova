@@ -4,8 +4,9 @@ import { workflowStats, totalWaste } from '../../store/selectors'
 import RollingNumber from '../ui/RollingNumber'
 import { useFlash } from '../../lib/useAnimatedNumber'
 import { formatRelative } from '../../lib/format'
+import type { Workflow } from '../../types'
 
-function Switch({ checked, onChange, label }) {
+function Switch({ checked, onChange, label }: { checked: boolean; onChange: () => void; label: string }) {
   return (
     <button type="button" role="switch" aria-checked={checked} aria-label={label} onClick={onChange}
       className={`press relative block w-11 h-7 rounded-full transition-colors duration-300 shrink-0 ${checked ? 'bg-accent' : 'bg-line'}`}>
@@ -15,7 +16,7 @@ function Switch({ checked, onChange, label }) {
   )
 }
 
-function Row({ wf, now, onToggle }) {
+function Row({ wf, now, onToggle }: { wf: Workflow; now: number; onToggle: () => void }) {
   const st = workflowStats(wf, now)
   const flash = useFlash(wf.active)
   return (
@@ -45,7 +46,7 @@ function Row({ wf, now, onToggle }) {
   )
 }
 
-function Connection({ name, on = false, detail = 'not connected', href }) {
+function Connection({ name, on = false, detail = 'not connected', href }: { name: string; on?: boolean; detail?: string; href?: string | undefined }) {
   const inner = (
     <>
       <span className={`w-2 h-2 rounded-full ${on ? 'bg-team' : 'bg-line'}`} />

@@ -47,11 +47,11 @@ export default function CtaBanner() {
 
           <div className="flex flex-col justify-between gap-8">
             <dl className="grid grid-cols-3 gap-4">
-              {[
+              {([
                 [applied, 'suggestions applied'],
                 [completed, 'tasks completed'],
                 [days, days === 1 ? 'day simulated' : 'days simulated'],
-              ].map(([v, l]) => (
+              ] as const).map(([v, l]) => (
                 <div key={l} className="bg-surface rounded-2xl px-4 py-4">
                   <dd className="num text-[30px] text-fg"><RollingNumber value={v} /></dd>
                   <dt className="text-[12px] text-fg-subtle mt-1.5 leading-snug">{l}</dt>

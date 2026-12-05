@@ -69,11 +69,11 @@ const linkClass = 'text-fg-muted hover:text-fg hover:bg-surface-2'
 /** Desktop links with a pill that slides to the section currently in view. */
 function SectionLinks() {
   const [active, setActive] = useState('#brief')
-  const refs = useRef({})
+  const refs = useRef<Record<string, HTMLAnchorElement | null>>({})
   const [pill, setPill] = useState({ left: 0, width: 0, ready: false })
 
   useEffect(() => {
-    const sections = NAV_LINKS.map(l => document.querySelector(l.href)).filter(Boolean)
+    const sections = NAV_LINKS.map(l => document.querySelector(l.href)).filter((el): el is Element => el !== null)
     const io = new IntersectionObserver(
       (entries) => {
         const visible = entries.filter(e => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0]

@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useWorkspace } from '../store/useWorkspace'
 import { useTheme } from '../theme/useTheme'
 import { isGithubUrl } from '../github/client'
-import { buildCommands, resultsFor } from './commands'
+import { buildCommands, resultsFor, type Command } from './commands'
 import { OPEN_EVENT } from './open'
 
 /**
@@ -13,9 +13,9 @@ import { OPEN_EVENT } from './open'
 export default function CommandPalette() {
   const { state, act, insights, simulated, githubUser, setGithubUser } = useWorkspace()
   const { isDark, toggle } = useTheme()
-  const dialogRef = useRef(null)
-  const inputRef = useRef(null)
-  const listRef = useRef(null)
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const listRef = useRef<HTMLUListElement>(null)
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
@@ -39,7 +39,7 @@ export default function CommandPalette() {
 
   // ⌘K / Ctrl+K anywhere, plus a custom event for the navbar button.
   useEffect(() => {
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') {
         e.preventDefault()
         if (dialogRef.current?.open) hide()
@@ -56,7 +56,7 @@ export default function CommandPalette() {
     listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })
   }, [current, results])
 
-  const run = (cmd) => {
+  const run = (cmd: Command | undefined) => {
     if (!cmd) return
     const r = cmd.run
     if (r.kind === 'prefill') {
@@ -68,9 +68,10 @@ export default function CommandPalette() {
     hide()
     if (r.kind === 'act') act(r.action, r.label)
     else if (r.kind === 'apply') {
-      const url = r.insight.action.payload?.url
-      if (r.insight.action.kind === 'open-link' && isGithubUrl(url)) window.open(url, '_blank', 'noopener,noreferrer')
-      act({ type: 'insight/apply', insight: r.insight }, r.insight.action.label)
+      const a = r.insight.action
+      if (!a) return
+      if (a.kind === 'open-link' && isGithubUrl(a.payload.url)) window.open(a.payload.url, '_blank', 'noopener,noreferrer')
+      act({ type: 'insight/apply', insight: r.insight }, a.label)
     } else if (r.kind === 'theme') toggle()
     else if (r.kind === 'scroll') {
       const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -78,7 +79,7 @@ export default function CommandPalette() {
     } else if (r.kind === 'github') setGithubUser(r.user)
   }
 
-  const onKeyDown = (e) => {
+  const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     const n = results.length
     if (e.key === 'ArrowDown') { e.preventDefault(); setActive(n ? (current + 1) % n : 0) }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(n ? (current - 1 + n) % n : 0) }
@@ -87,7 +88,7 @@ export default function CommandPalette() {
     else if (e.key === 'Enter') { e.preventDefault(); run(results[current]) }
   }
 
-  const optionId = (i) => `cmd-option-${i}`
+  const optionId = (i: number) => `cmd-option-${i}`
 
   return (
     <dialog
@@ -124,7 +125,7 @@ export default function CommandPalette() {
 
           <ul ref={listRef} id="cmd-list" role="listbox" aria-label="Commands" className="overflow-y-auto overscroll-contain py-2">
             {results.map((cmd, i) => {
-              const heading = i === 0 || results[i - 1].group !== cmd.group ? cmd.group : null
+              const heading = i === 0 || results[i - 1]?.group !== cmd.group ? cmd.group : null
               const selected = i === current
               return (
                 <li key={cmd.id} role="presentation">

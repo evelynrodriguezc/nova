@@ -1,5 +1,7 @@
 /** Nova's mark, same concave four-point star as the favicon. `idle` turns slowly; `pulse` changes → one half-turn. */
-export default function Star({ size = 14, className = '', idle = false, pulse }) {
+interface StarProps { size?: number; className?: string; idle?: boolean; pulse?: number }
+
+export default function Star({ size = 14, className = '', idle = false, pulse }: StarProps) {
   return (
     <span className={`inline-flex shrink-0 ${idle ? 'star-idle' : ''} ${className}`} style={{ width: size, height: size }}>
       <svg key={pulse} width={size} height={size} viewBox="0 0 32 32" fill="currentColor" aria-hidden="true" className={pulse != null ? 'star-check' : ''}>

@@ -1,3 +1,5 @@
 import { createContext } from 'react'
 
-export const ToastContext = createContext(() => {})
+export type Toast = (message: string, options?: { duration?: number }) => void
+
+export const ToastContext = createContext<Toast>(() => {})

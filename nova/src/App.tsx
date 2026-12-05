@@ -15,12 +15,12 @@ import { DAY } from './lib/format'
 function useHotkeys() {
   const { act, insights } = useWorkspace()
   useEffect(() => {
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return
-      if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return
+      if (e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return
       if (e.key === 'd') act({ type: 'clock/advance', ms: DAY }, 'Advanced one day')
       const top = insights.find(i => i.action && i.action.kind !== 'open-link')
-      if (e.key === 'a' && top) act({ type: 'insight/apply', insight: top }, top.action.label)
+      if (e.key === 'a' && top?.action) act({ type: 'insight/apply', insight: top }, top.action.label)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)

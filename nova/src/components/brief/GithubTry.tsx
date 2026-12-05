@@ -27,7 +27,7 @@ export default function GithubTry() {
   }
   const [invalid, setInvalid] = useState(false)
 
-  const submit = (e) => {
+  const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const user = normalizeUser(value)
     if (!user) { setInvalid(true); return }

@@ -7,6 +7,7 @@ import { useWorkspace } from '../../store/useWorkspace'
 import { recentEvents, memberById, memberLoad } from '../../store/selectors'
 import { formatRelative } from '../../lib/format'
 import { useFlash } from '../../lib/useAnimatedNumber'
+import type { Member, Workspace, WorkspaceEvent } from '../../types'
 
 const FILTERS = [
   { key: 'all', label: 'All' },
@@ -15,9 +16,10 @@ const FILTERS = [
   { key: 'code', label: 'Code' },
   { key: 'workflow', label: 'Automations' },
   { key: 'github', label: 'GitHub' },
-]
+] as const satisfies { key: string; label: string }[]
+type Filter = (typeof FILTERS)[number]['key']
 
-function EventRow({ event, state, now, index }) {
+function EventRow({ event, state, now, index }: { event: WorkspaceEvent; state: Workspace; now: number; index: number }) {
   const actor = memberById(state, event.actorId)
   const isNova = event.actorId === 'nova'
   return (
@@ -45,7 +47,7 @@ function EventRow({ event, state, now, index }) {
   )
 }
 
-function LoadRow({ member, open, max }) {
+function LoadRow({ member, open, max }: { member: Member; open: number; max: number }) {
   const flash = useFlash(open)
   return (
     <li className={`rounded-xl -mx-3 px-3 py-1 ${flash ? 'pulse' : ''}`}>
@@ -63,8 +65,8 @@ function LoadRow({ member, open, max }) {
 
 export default function TeamActivity() {
   const { state, now, github } = useWorkspace()
-  const [filter, setFilter] = useState('all')
-  const events = recentEvents(state, null, github).filter(e => filter === 'all' || e.type === filter).slice(0, 9)
+  const [filter, setFilter] = useState<Filter>('all')
+  const events = recentEvents(state, undefined, github).filter(e => filter === 'all' || e.type === filter).slice(0, 9)
   const load = memberLoad(state)
   const maxLoad = Math.max(1, ...load.map(l => l.open.length))
   const totalOpen = load.reduce((n, l) => n + l.open.length, 0)

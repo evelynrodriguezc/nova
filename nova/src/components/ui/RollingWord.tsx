@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 
 /** A word that rolls vertically when it changes; width follows the wider of the two during the swap. */
-export default function RollingWord({ value, className = '' }) {
-  const [prev, setPrev] = useState(null)
+export default function RollingWord({ value, className = '' }: { value: string; className?: string }) {
+  const [prev, setPrev] = useState<string | null>(null)
   const last = useRef(value)
 
   useEffect(() => {

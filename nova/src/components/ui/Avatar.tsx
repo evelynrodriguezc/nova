@@ -9,7 +9,11 @@ const SIZES = {
   md: 'w-8 h-8 text-[11px]',
 }
 
-export default function Avatar({ member, size = 'md', className = '' }) {
+import type { Person } from '../../store/selectors'
+
+interface AvatarProps { member: Person; size?: keyof typeof SIZES; className?: string }
+
+export default function Avatar({ member, size = 'md', className = '' }: AvatarProps) {
   const tone = member.id === 'nova' ? 'nova' : member.id === 'you' ? 'you' : 'team'
   return (
     <span
