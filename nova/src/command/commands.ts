@@ -1,5 +1,33 @@
-import { DAY } from '../lib/format.js'
-import { normalizeUser } from '../github/client.js'
+import { DAY } from '../lib/format'
+import { normalizeUser } from '../github/client'
+import type { Action, Insight, Workspace } from '../types'
+
+export type CommandRun =
+  | { kind: 'act'; action: Action; label: string }
+  | { kind: 'apply'; insight: Insight }
+  | { kind: 'theme' }
+  | { kind: 'scroll'; href: string }
+  | { kind: 'github'; user: string }
+  | { kind: 'prefill'; text: string }
+
+export interface Command {
+  id: string
+  group: string
+  label: string
+  detail?: string
+  keywords?: string[]
+  /** Only listed once the visitor types: long lists stay out of the empty palette. */
+  searchOnly?: boolean
+  run: CommandRun
+}
+
+export interface CommandContext {
+  state: Workspace
+  insights: Insight[]
+  isDark: boolean
+  simulated: boolean
+  githubUser: string
+}
 
 /**
  * Everything the command palette can do, built from the same state the page
@@ -24,8 +52,8 @@ export const SECTIONS = [
   { label: 'Activity', href: '#activity' },
 ]
 
-export function buildCommands({ state, insights, isDark, simulated, githubUser }) {
-  const commands = []
+export function buildCommands({ state, insights, isDark, simulated, githubUser }: CommandContext): Command[] {
+  const commands: Command[] = []
 
   for (const i of insights) {
     if (!i.action) continue
@@ -50,7 +78,7 @@ export function buildCommands({ state, insights, isDark, simulated, githubUser }
     })
   }
 
-  const projectName = (id) => state.projects.find(p => p.id === id)?.name ?? ''
+  const projectName = (id: string) => state.projects.find(p => p.id === id)?.name ?? ''
   for (const t of state.tasks.filter(t => t.status !== 'done')) {
     commands.push({
       id: `complete:${t.id}`,
@@ -131,24 +159,24 @@ export function buildCommands({ state, insights, isDark, simulated, githubUser }
 }
 
 /** "gh vercel", "github @vercel", "gh https://github.com/vercel" → "vercel" */
-export function githubQuery(query) {
+export function githubQuery(query: string): string | null {
   const m = /^\s*(gh|github)\s+(\S+)\s*$/i.exec(query)
   return m ? normalizeUser(m[2]) : null
 }
 
-const norm = (s) => String(s ?? '').toLowerCase()
+const norm = (s: string | undefined) => String(s ?? '').toLowerCase()
 
 /**
  * Every word of the query must appear in the label, detail or keywords.
  * Label matches rank above the rest, and a match at a word start ranks above one mid-word.
  * Ties keep the original order, so groups stay together.
  */
-export function filterCommands(commands, query) {
+export function filterCommands(commands: Command[], query: string): Command[] {
   const words = norm(query).split(/\s+/).filter(Boolean)
   // An empty palette shows what matters; long lists (dismiss, complete) wait for a query.
   if (words.length === 0) return commands.filter(c => !c.searchOnly)
 
-  const scored = []
+  const scored: { c: Command; score: number; index: number }[] = []
   commands.forEach((c, index) => {
     const label = norm(c.label)
     const rest = norm([c.detail, ...(c.keywords ?? [])].join(' '))
@@ -166,7 +194,7 @@ export function filterCommands(commands, query) {
 }
 
 /** The result list for a query: a GitHub command when the query names an account, then matches. */
-export function resultsFor(commands, query) {
+export function resultsFor(commands: Command[], query: string): Command[] {
   const user = githubQuery(query)
   if (user) {
     return [{ id: `github:${user}`, group: 'GitHub', label: `Read ${user} on GitHub`, detail: 'public data, read-only', run: { kind: 'github', user } }]

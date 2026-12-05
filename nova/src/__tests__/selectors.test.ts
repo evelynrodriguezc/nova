@@ -1,12 +1,14 @@
 import { describe, it, expect } from 'vitest'
-import { createSeed } from '../store/seed.js'
-import { reducer } from '../store/reducer.js'
-import { projectsWithProgress, stats, dailySeries, memberLoad, weeklySummary, recentEvents } from '../store/selectors.js'
-import { snapshot, describeDiff } from '../store/receipt.js'
-import { formatRelative, numberWord } from '../lib/format.js'
-import { memberById } from '../store/selectors.js'
-import { normalizeUser, isGithubUrl } from '../github/client.js'
-import { DAY, HOUR } from '../lib/format.js'
+import { createSeed } from '../store/seed'
+import { reducer } from '../store/reducer'
+import { projectsWithProgress, stats, dailySeries, memberLoad, weeklySummary, recentEvents } from '../store/selectors'
+import { snapshot, describeDiff } from '../store/receipt'
+import { formatRelative, numberWord } from '../lib/format'
+import { memberById } from '../store/selectors'
+import { normalizeUser, isGithubUrl } from '../github/client'
+import { DAY, HOUR } from '../lib/format'
+import type { GithubData } from '../types'
+import { must } from './helpers'
 
 const NOW = Date.parse('2026-12-04T16:40:00Z')
 
@@ -14,20 +16,21 @@ describe('selectors', () => {
   const state = createSeed(NOW)
 
   it('progress is counted from tasks and a finished project reads done', () => {
-    const deck = projectsWithProgress(state, NOW).find(p => p.id === 'deck')
+    const deck = must(projectsWithProgress(state, NOW).find(p => p.id === 'deck'))
     expect(deck.progress).toBe(100)
     expect(deck.status).toBe('done')
   })
 
   it('a project with a task due within two days is at risk', () => {
-    const notion = projectsWithProgress(state, NOW).find(p => p.id === 'notion')
+    const notion = must(projectsWithProgress(state, NOW).find(p => p.id === 'notion'))
     expect(notion.status).toBe('at-risk')
   })
 
   it('completing a task raises the project percentage', () => {
-    const before = projectsWithProgress(state, NOW).find(p => p.id === 'aurora').progress
-    const open = state.tasks.find(t => t.projectId === 'aurora' && t.status !== 'done')
-    const after = projectsWithProgress(reducer(state, { type: 'task/complete', id: open.id }), NOW).find(p => p.id === 'aurora').progress
+    const progress = (s: typeof state) => must(projectsWithProgress(s, NOW).find(p => p.id === 'aurora')).progress
+    const open = must(state.tasks.find(t => t.projectId === 'aurora' && t.status !== 'done'))
+    const before = progress(state)
+    const after = progress(reducer(state, { type: 'task/complete', id: open.id }))
     expect(after).toBeGreaterThan(before)
   })
 
@@ -39,7 +42,7 @@ describe('selectors', () => {
 
   it('hours saved are summed from run logs, skipping runs that changed nothing', () => {
     const s = stats(state, NOW)
-    const expected = state.workflows.reduce((h, w) => h + ((w.runs.length - w.emptyRuns.length) * w.minutesPerRun) / 60, 0)
+    const expected = state.workflows.reduce((h, w) => h + ((w.runs.length - (w.emptyRuns ?? []).length) * w.minutesPerRun) / 60, 0)
     expect(s.hoursSaved.value).toBeCloseTo(expected, 5)
   })
 
@@ -53,9 +56,9 @@ describe('selectors', () => {
   })
 
   it('merges external events into the feed, newest first', () => {
-    const external = { events: [{ id: 'gh-1', at: new Date(NOW - 1000).toISOString(), actorId: 'evelyn', type: 'github', action: 'pushed to', target: 'nova' }] }
+    const external: GithubData = { user: 'evelyn', fetchedAt: NOW, repos: [], pulls: [], events: [{ id: 'gh-1', at: new Date(NOW - 1000).toISOString(), actorId: 'evelyn', type: 'github', action: 'pushed to', target: 'nova' }] }
     const feed = recentEvents(state, 3, external)
-    expect(feed[0].id).toBe('gh-1')
+    expect(feed[0]?.id).toBe('gh-1')
   })
 })
 
@@ -63,7 +66,7 @@ describe('receipts', () => {
   const state = createSeed(NOW)
 
   it('describes what an action changed', () => {
-    const open = state.tasks.find(t => t.projectId === 'aurora' && t.status !== 'done')
+    const open = must(state.tasks.find(t => t.projectId === 'aurora' && t.status !== 'done'))
     const after = reducer(state, { type: 'task/complete', id: open.id })
     const text = describeDiff(snapshot(state, NOW), snapshot(after, NOW))
     expect(text).toMatch(/Aurora Rebrand \d+→\d+%/)
