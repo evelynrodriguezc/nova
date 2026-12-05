@@ -96,13 +96,13 @@
 }
 
 @layer components {
-  /* Measured numbers: Bricolage at its condensed width, heavy, tabular. */
+  /* Measured numbers: the display face, tabular, same weight as titles. */
   .num {
     font-family: var(--font-display);
-    font-stretch: 75%;
-    font-weight: 700;
+    font-stretch: 100%;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.03em;
     line-height: 1;
   }
 
@@ -132,9 +132,9 @@
   /* Section numerals: condensed, oversized, printed faintly behind the title. */
   .section-num {
     font-family: var(--font-display);
-    font-stretch: 75%;
-    font-weight: 800;
-    font-size: 112px;
+    font-stretch: 100%;
+    font-weight: 700;
+    font-size: 96px;
     line-height: 0.8;
     letter-spacing: -0.04em;
     color: var(--accent-fg);
