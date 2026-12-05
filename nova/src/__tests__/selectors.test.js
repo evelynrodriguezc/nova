@@ -1,0 +1,89 @@
+import { describe, it, expect } from 'vitest'
+import { createSeed } from '../store/seed.js'
+import { reducer } from '../store/reducer.js'
+import { projectsWithProgress, stats, dailySeries, memberLoad, weeklySummary, recentEvents } from '../store/selectors.js'
+import { snapshot, describeDiff } from '../store/receipt.js'
+import { formatRelative, numberWord } from '../lib/format.js'
+import { DAY, HOUR } from '../lib/format.js'
+
+const NOW = Date.parse('2026-12-04T16:40:00Z')
+
+describe('selectors', () => {
+  const state = createSeed(NOW)
+
+  it('progress is counted from tasks and a finished project reads done', () => {
+    const deck = projectsWithProgress(state, NOW).find(p => p.id === 'deck')
+    expect(deck.progress).toBe(100)
+    expect(deck.status).toBe('done')
+  })
+
+  it('a project with a task due within two days is at risk', () => {
+    const notion = projectsWithProgress(state, NOW).find(p => p.id === 'notion')
+    expect(notion.status).toBe('at-risk')
+  })
+
+  it('completing a task raises the project percentage', () => {
+    const before = projectsWithProgress(state, NOW).find(p => p.id === 'aurora').progress
+    const open = state.tasks.find(t => t.projectId === 'aurora' && t.status !== 'done')
+    const after = projectsWithProgress(reducer(state, { type: 'task/complete', id: open.id }), NOW).find(p => p.id === 'aurora').progress
+    expect(after).toBeGreaterThan(before)
+  })
+
+  it('daily series buckets the last seven days, cumulative when asked', () => {
+    const stamps = [NOW - 1 * HOUR, NOW - 2 * DAY, NOW - 2 * DAY - HOUR, NOW - 10 * DAY].map(t => new Date(t).toISOString())
+    expect(dailySeries(stamps, NOW, 7)).toEqual([0, 0, 0, 0, 2, 0, 1])
+    expect(dailySeries(stamps, NOW, 7, { cumulative: true })).toEqual([0, 0, 0, 0, 2, 2, 3])
+  })
+
+  it('hours saved are summed from run logs', () => {
+    const s = stats(state, NOW)
+    const expected = state.workflows.reduce((h, w) => h + (w.runs.length * w.minutesPerRun) / 60, 0)
+    expect(s.hoursSaved.value).toBeCloseTo(expected, 5)
+  })
+
+  it('member load is sorted heaviest first', () => {
+    const load = memberLoad(state).map(l => l.open.length)
+    expect(load).toEqual([...load].sort((a, b) => b - a))
+  })
+
+  it('weekly summary names the project that moved the most', () => {
+    expect(weeklySummary(state, NOW).topProject).toBeTruthy()
+  })
+
+  it('merges external events into the feed, newest first', () => {
+    const external = { events: [{ id: 'gh-1', at: new Date(NOW - 1000).toISOString(), actorId: 'evelyn', type: 'github', action: 'pushed to', target: 'nova' }] }
+    const feed = recentEvents(state, 3, external)
+    expect(feed[0].id).toBe('gh-1')
+  })
+})
+
+describe('receipts', () => {
+  const state = createSeed(NOW)
+
+  it('describes what an action changed', () => {
+    const open = state.tasks.find(t => t.projectId === 'aurora' && t.status !== 'done')
+    const after = reducer(state, { type: 'task/complete', id: open.id })
+    const text = describeDiff(snapshot(state, NOW), snapshot(after, NOW))
+    expect(text).toMatch(/Aurora Rebrand \d+→\d+%/)
+    expect(text).toMatch(/1 event/)
+  })
+
+  it('is empty when nothing changed', () => {
+    expect(describeDiff(snapshot(state, NOW), snapshot(state, NOW))).toBe('')
+  })
+})
+
+describe('format', () => {
+  it('relative times', () => {
+    expect(formatRelative(new Date(NOW - 30_000).toISOString(), NOW)).toBe('just now')
+    expect(formatRelative(new Date(NOW - 5 * 60_000).toISOString(), NOW)).toBe('5m ago')
+    expect(formatRelative(new Date(NOW - 3 * HOUR).toISOString(), NOW)).toBe('3h ago')
+    expect(formatRelative(new Date(NOW - 2 * DAY).toISOString(), NOW)).toBe('2d ago')
+  })
+
+  it('number words', () => {
+    expect(numberWord(0)).toBe('No')
+    expect(numberWord(5)).toBe('Five')
+    expect(numberWord(12)).toBe('12')
+  })
+})

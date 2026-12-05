@@ -4,7 +4,7 @@
 
 A workspace that reads projects, tasks and automations and says what will slip before it does. Everything on the page is live state: apply a suggestion, finish a task, pause an automation, let a day pass, and the brief changes. No account, no server, no model.
 
-**Live:** [nova.evelynr.dev](https://nova.evelynr.dev)
+**Live:** [nova.evelynr.dev](https://nova.evelynr.dev) · [![CI](https://github.com/evelynrodriguezc/nova/actions/workflows/ci.yml/badge.svg)](https://github.com/evelynrodriguezc/nova/actions/workflows/ci.yml)
 
 ## What it does
 
@@ -54,7 +54,10 @@ pnpm install
 pnpm dev        # http://localhost:5173
 pnpm build      # production build to nova/dist
 pnpm lint
+pnpm test       # 29 Vitest tests: rules, reducer, selectors, receipts
 ```
+
+The rules, the reducer and the selectors are pure functions, so they are tested without a DOM: [`nova/src/__tests__`](nova/src/__tests__).
 
 Keys on the page: `a` applies the top signal, `d` advances a day.
 
