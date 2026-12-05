@@ -31,8 +31,11 @@ export default function Hero() {
           </p>
 
           <p className="text-[15px] text-fg-muted leading-relaxed max-w-md mt-5 sm:mt-8">
-            A workspace that reads your projects and says what will slip before it does.
-            No model, on purpose: six rules you can read, running in your browser.
+            <span className="sm:hidden">Reads your projects, says what will slip before it does. Six rules, no model, all in your browser.</span>
+            <span className="hidden sm:inline">
+              A workspace that reads your projects and says what will slip before it does.
+              No model, on purpose: six rules you can read, running in your browser.
+            </span>
           </p>
 
           <p className="text-[13px] text-fg-subtle mt-5 sm:mt-8">
