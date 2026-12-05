@@ -15,12 +15,17 @@ export default function RollingNumber({ value, className = '' }: { value: number
   const str = String(value)
   const chars = str.split('')
   return (
-    <span className={`inline-flex items-baseline tabular-nums ${className}`} aria-label={str} role="text">
-      {chars.map((ch, i) =>
-        /\d/.test(ch)
-          ? <Digit key={`d${chars.length - i}`} d={Number(ch)} />
-          : <span key={`c${chars.length - i}`} aria-hidden="true">{ch}</span>,
-      )}
+    <span className={`inline-flex items-baseline tabular-nums ${className}`}>
+      {/* The real value, for copy-paste and screen readers. */}
+      <span className="sr-only">{str}</span>
+      {/* The animated strip: every digit 0–9 per column, hidden from both. */}
+      <span aria-hidden="true" className="inline-flex items-baseline select-none">
+        {chars.map((ch, i) =>
+          /\d/.test(ch)
+            ? <Digit key={`d${chars.length - i}`} d={Number(ch)} />
+            : <span key={`c${chars.length - i}`}>{ch}</span>,
+        )}
+      </span>
     </span>
   )
 }
