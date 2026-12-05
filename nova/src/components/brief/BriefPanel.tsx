@@ -7,6 +7,7 @@ import { memberById } from '../../store/selectors'
 import { formatClock, formatRelative, DAY } from '../../lib/format'
 import { isGithubUrl } from '../../github/client'
 import type { Action, Insight } from '../../types'
+import { LIMITS } from '../../lib/limits'
 
 function CheckedAgo({ since }: { since: number }) {
   const [t, setT] = useState(() => Date.now())
@@ -97,7 +98,7 @@ export default function BriefPanel({ limit = 4 }) {
   const [showAll, setShowAll] = useState(false)
 
   // The strongest few by default; the rest one click away, never silently dropped.
-  const shown = showAll ? insights : insights.slice(0, limit)
+  const shown = insights.slice(0, showAll ? LIMITS.briefExpanded : limit)
   const hidden = insights.length - Math.min(insights.length, limit)
   const cleared = insights.length === 0 && state.insights.applied.length > 0
   const openId = open && shown.some(i => i.id === open) ? open : shown[0]?.id
@@ -186,6 +187,9 @@ export default function BriefPanel({ limit = 4 }) {
             <button type="button" onClick={() => setShowAll(v => !v)} aria-expanded={showAll} className="link-draw text-fg-muted hover:text-fg">
               {showAll ? 'show fewer' : `+${hidden} more`}
             </button>
+          )}
+          {showAll && insights.length > LIMITS.briefExpanded && (
+            <span>+{insights.length - LIMITS.briefExpanded} in ⌘K</span>
           )}
           <CheckedAgo since={lastRun} />
         </span>

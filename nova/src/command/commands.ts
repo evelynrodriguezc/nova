@@ -1,6 +1,7 @@
 import { DAY } from '../lib/format'
 import { normalizeUser } from '../github/client'
 import { workflowStats } from '../store/selectors'
+import { LIMITS } from '../lib/limits'
 import type { Action, Insight, Workspace } from '../types'
 
 export type CommandRun =
@@ -199,7 +200,7 @@ export function filterCommands(commands: Command[], query: string): Command[] {
     }
     scored.push({ c, score, index })
   })
-  return scored.sort((a, b) => b.score - a.score || a.index - b.index).map(s => s.c)
+  return scored.sort((a, b) => b.score - a.score || a.index - b.index).map(s => s.c).slice(0, LIMITS.paletteResults)
 }
 
 /** The result list for a query: a GitHub command when the query names an account, then matches. */

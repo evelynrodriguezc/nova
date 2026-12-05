@@ -6,6 +6,7 @@ import { buildCommands, filterCommands, githubQuery, resultsFor } from '../comma
 import type { Action } from '../types'
 import type { Command } from '../command/commands'
 import { must } from './helpers'
+import { LIMITS } from '../lib/limits'
 
 /** The dispatched action of an 'act' command, or nothing. */
 const actionOf = (c: Command): Action | null => (c.run.kind === 'act' ? c.run.action : null)
@@ -55,6 +56,12 @@ describe('command palette', () => {
     expect(empty.map(c => c.id)).toEqual([...insights.slice(0, 3).map(i => `apply:${i.key}`), 'clock:advance', 'github:prompt', 'theme'])
     expect(filterCommands(commands, 'pause sprint')[0]?.detail).toMatch(/^on · \d+ runs today$/)
     expect(filterCommands(commands, 'complete icon')[0]?.label).toBe('Complete Icon set v2')
+  })
+
+  it('a broad query never lists more than the ceiling', () => {
+    const broad = filterCommands(commands, 'e')
+    expect(broad.length).toBeLessThanOrEqual(LIMITS.paletteResults)
+    expect(filterCommands(commands, 'complete').length).toBeLessThanOrEqual(LIMITS.paletteResults)
   })
 
   it('reads "gh <user>" as a GitHub account and rejects anything that is not a username', () => {

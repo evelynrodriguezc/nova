@@ -1,12 +1,13 @@
 import { createSeed } from './seed'
-import { formatDate } from '../lib/format'
+import { DAY, formatDate } from '../lib/format'
+import { LIMITS } from '../lib/limits'
 import type { Action, ISODate, Task, Workspace, WorkspaceEvent } from '../types'
 
 let counter = 0
 const uid = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${(counter++).toString(36)}`
 
 function addEvent(state: Workspace, event: Omit<WorkspaceEvent, 'id'>): Workspace {
-  return { ...state, events: [{ id: uid('e'), session: true, ...event }, ...state.events] }
+  return { ...state, events: [{ id: uid('e'), session: true, ...event }, ...state.events].slice(0, LIMITS.eventsKept) }
 }
 
 function updateTask(state: Workspace, taskId: string, patch: Partial<Task>): Workspace {
@@ -22,6 +23,12 @@ function shortName(state: Workspace, id: string): string {
   if (!m) return id
   const [first, last] = m.name.split(' ')
   return `${first} ${last?.[0] ?? ''}.`
+}
+
+/** Dismissals older than seven days no longer silence anything; drop them so the map can't grow forever. */
+function liveDismissals(dismissed: Record<string, ISODate>, now: ISODate): Record<string, ISODate> {
+  const cutoff = new Date(now).getTime() - 7 * DAY
+  return Object.fromEntries(Object.entries(dismissed).filter(([, at]) => new Date(at).getTime() > cutoff))
 }
 
 export function reducer(state: Workspace, action: Action): Workspace {
@@ -72,7 +79,7 @@ function reduce(state: Workspace, action: Action, now: ISODate): Workspace {
     case 'insight/dismiss':
       return {
         ...state,
-        insights: { ...state.insights, dismissed: { ...state.insights.dismissed, [action.key]: now } },
+        insights: { ...state.insights, dismissed: { ...liveDismissals(state.insights.dismissed, now), [action.key]: now } },
       }
 
     case 'insight/apply': {
@@ -178,8 +185,8 @@ function reduce(state: Workspace, action: Action, now: ISODate): Workspace {
         ...next,
         insights: {
           ...next.insights,
-          applied: [{ id: insight.id, rule: insight.rule, at: now }, ...next.insights.applied],
-          dismissed: { ...next.insights.dismissed, [insight.key]: now },
+          applied: [{ id: insight.id, rule: insight.rule, at: now }, ...next.insights.applied].slice(0, LIMITS.appliedKept),
+          dismissed: { ...liveDismissals(next.insights.dismissed, now), [insight.key]: now },
         },
       }
     }
