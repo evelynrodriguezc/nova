@@ -7,7 +7,7 @@ import { useNow } from '../lib/useNow'
 import { deriveInsights } from '../insights/rules'
 import { snapshot, describeDiff } from './receipt'
 import { useToast } from '../components/ui/toast/useToast'
-import { fetchGithub, savedUser, saveUser, GithubError } from '../github/client'
+import { fetchGithub, savedUser, saveUser, reflectUserInUrl, GithubError } from '../github/client'
 
 function init() {
   const saved = loadWorkspace()
@@ -48,6 +48,7 @@ export function WorkspaceProvider({ children }) {
   // A visitor's explicit request always re-reads, even for the same account.
   const setGithubUser = useCallback((user) => {
     saveUser(user)
+    reflectUserInUrl(user)
     setGithubStatus('loading')
     setGithubUserState(user)
     setGithubForce(n => n + 1)

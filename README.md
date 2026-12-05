@@ -10,7 +10,7 @@ A workspace that reads projects, tasks and automations and says what will slip b
 
 - **Today's brief.** A rules engine runs over the workspace in your browser and lists what is at risk, with the evidence it fired on, a confidence score and one action that actually changes state.
 - **Autopilot.** Left alone, Nova applies the strongest signal every few seconds, lets a day pass when the brief is clear, and stops after three simulated days. Any click or key hands control back to you.
-- **Live GitHub.** The activity feed and one rule read the public GitHub API for `evelynrodriguezc`: real pushes, real pull requests waiting for review. Cached 15 minutes, no token.
+- **Live GitHub.** The activity feed and one rule read the public GitHub API: real pushes, real pull requests waiting for review. Type any username under the brief, or open `nova.evelynr.dev?gh=vercel`, and Nova reads that account instead. Cached 15 minutes, no token.
 - **Time.** Press `d` or `+1 day` and the whole workspace ages honestly: stalled reviews get worse, deadlines pass, noisy automations go quiet, dismissals expire.
 - **Receipts.** Every action shows what it changed, computed from the same selectors the page renders: `Reassigned · signals 5→4 · Marcus 6→5 · 1 event`.
 

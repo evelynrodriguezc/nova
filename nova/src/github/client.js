@@ -21,8 +21,24 @@ async function get(path) {
   return res.json()
 }
 
+/** ?gh=user in the URL wins over the saved choice; both fall back to the default account. */
 export function savedUser() {
-  try { return localStorage.getItem(USER_KEY) || DEFAULT_USER } catch { return DEFAULT_USER }
+  try {
+    const fromUrl = normalizeUser(new URLSearchParams(window.location.search).get('gh'))
+    if (fromUrl) return fromUrl
+    return localStorage.getItem(USER_KEY) || DEFAULT_USER
+  } catch { return DEFAULT_USER }
+}
+
+export function shareUrl(user) {
+  const url = new URL(window.location.origin + window.location.pathname)
+  if (user && user !== DEFAULT_USER) url.searchParams.set('gh', user)
+  return url.toString()
+}
+
+/** Keep the address bar in sync so the visitor can copy it. */
+export function reflectUserInUrl(user) {
+  try { window.history.replaceState(null, '', shareUrl(user)) } catch { /* ignore */ }
 }
 export function saveUser(user) {
   try { localStorage.setItem(USER_KEY, user) } catch { /* ignore */ }

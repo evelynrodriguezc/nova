@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useWorkspace } from '../../store/useWorkspace'
-import { normalizeUser, DEFAULT_USER } from '../../github/client'
+import { normalizeUser, shareUrl, DEFAULT_USER } from '../../github/client'
+import { useToast } from '../ui/toast/useToast'
 
 function GithubMark({ size = 16 }) {
   return (
@@ -13,7 +14,17 @@ function GithubMark({ size = 16 }) {
 /** Point Nova at any public GitHub account. Always visible under the brief. */
 export default function GithubTry() {
   const { github, githubUser, githubStatus, setGithubUser } = useWorkspace()
+  const toast = useToast()
   const [value, setValue] = useState('')
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl(githubUser))
+      toast(`Link copied · nova.evelynr.dev?gh=${githubUser}`)
+    } catch {
+      toast(shareUrl(githubUser))
+    }
+  }
   const [invalid, setInvalid] = useState(false)
 
   const submit = (e) => {
@@ -39,6 +50,9 @@ export default function GithubTry() {
         <GithubMark size={15} />
         <a href={`https://github.com/${githubUser}`} target="_blank" rel="noreferrer" className="link-draw text-fg font-medium truncate">{githubUser}</a>
         <span className="text-fg-subtle truncate">· {status}</span>
+        {githubUser !== DEFAULT_USER && githubStatus === 'ok' && (
+          <button type="button" onClick={copyLink} className="link-draw text-accent-fg shrink-0">copy link</button>
+        )}
         {githubUser !== DEFAULT_USER && (
           <button type="button" onClick={() => setGithubUser(DEFAULT_USER)} className="link-draw text-fg-subtle hover:text-fg-muted shrink-0">reset</button>
         )}
