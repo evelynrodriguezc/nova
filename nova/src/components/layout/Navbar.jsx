@@ -52,7 +52,7 @@ export default function Navbar() {
   const [open, setOpen] = useState(false)
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 border-b border-line bg-canvas/80 backdrop-blur-xl">
+    <header className="fixed top-0 left-0 right-0 z-50 bg-canvas/75 backdrop-blur-xl">
       <div className="max-w-6xl mx-auto px-5 sm:px-6 h-[56px] flex items-center justify-between md:grid md:grid-cols-[1fr_auto_1fr] md:gap-8">
 
         <a href="#top" className="flex items-center gap-2.5">
@@ -89,7 +89,7 @@ export default function Navbar() {
       </div>
 
       {open && (
-        <div id="mobile-menu" className="md:hidden border-t border-line bg-canvas px-5 py-4">
+        <div id="mobile-menu" className="md:hidden bg-canvas px-5 py-4">
           <div className="space-y-0.5 mb-3">
             {NAV_LINKS.map(link => (
               <a key={link.href} href={link.href} onClick={() => setOpen(false)} className={`block px-3 py-2.5 text-sm rounded-lg transition-colors ${linkClass}`}>
@@ -97,7 +97,7 @@ export default function Navbar() {
               </a>
             ))}
           </div>
-          <a href={REPO_URL} target="_blank" rel="noreferrer" className="block pt-3 border-t border-line">
+          <a href={REPO_URL} target="_blank" rel="noreferrer" className="block pt-3">
             <Button variant="secondary" size="sm" className="w-full justify-center">Source on GitHub ↗</Button>
           </a>
         </div>

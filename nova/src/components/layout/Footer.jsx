@@ -5,7 +5,7 @@ import { formatRelative } from '../../lib/format'
 export default function Footer() {
   const { state, act, now } = useWorkspace()
   return (
-    <footer className="border-t border-line py-8 px-5 sm:px-6">
+    <footer className="bg-surface-2 py-8 px-5 sm:px-6">
       <div className="max-w-6xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4 font-mono text-[12px] text-fg-subtle">
         <p>
           <span className="text-fg">Nova</span> · a portfolio build by Evelyn Rodríguez · Dec 2026 · swapped a fake LLM call for five rules on Dec 4

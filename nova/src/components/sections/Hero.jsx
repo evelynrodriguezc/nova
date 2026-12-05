@@ -9,7 +9,7 @@ export default function Hero() {
   const flash = useFlash(n)
 
   return (
-    <section id="brief" className="pt-28 sm:pt-36 pb-16 sm:pb-24 px-5 sm:px-6 border-b border-line">
+    <section id="brief" className="pt-28 sm:pt-36 pb-16 sm:pb-24 px-5 sm:px-6">
       <div className="max-w-6xl mx-auto grid lg:grid-cols-[1fr_1.1fr] gap-12 lg:gap-16 items-start relative">
         <div aria-hidden="true" className="absolute -top-20 right-0 w-[520px] h-[420px] rounded-full pointer-events-none" style={{ background: 'radial-gradient(closest-side, var(--glow), transparent)', opacity: 0.6 }} />
         <div className="pt-2 lg:sticky lg:top-24">

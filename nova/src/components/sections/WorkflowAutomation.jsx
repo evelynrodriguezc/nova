@@ -16,7 +16,7 @@ function Switch({ checked, onChange, label }) {
 function Row({ wf, now, onToggle }) {
   const st = workflowStats(wf, now)
   return (
-    <li className={`py-7 border-b border-line grid grid-cols-[auto_1fr] md:grid-cols-[auto_1.1fr_1fr_auto] gap-x-6 gap-y-4 items-start transition-opacity duration-300 ${wf.active ? '' : 'opacity-50'}`}>
+    <li className={`px-5 sm:px-6 py-6 rounded-[22px] grid grid-cols-[auto_1fr] md:grid-cols-[auto_1.1fr_1fr_auto] gap-x-6 gap-y-4 items-start transition-[opacity,background-color] duration-300 hover:bg-surface ${wf.active ? '' : 'opacity-50'}`}>
       <div className="pt-1"><Switch checked={wf.active} onChange={onToggle} label={`${wf.name} workflow`} /></div>
       <div className="min-w-0">
         <p className="font-display text-[22px] font-semibold tracking-[-0.015em] leading-tight text-fg">{wf.name}</p>
@@ -43,14 +43,14 @@ export default function WorkflowAutomation() {
   const totalHours = state.workflows.reduce((s, w) => s + workflowStats(w, now).hoursSaved, 0)
 
   return (
-    <section id="automations" className="py-16 sm:py-24 px-5 sm:px-6 border-b border-line">
+    <section id="automations" className="py-16 sm:py-24 px-5 sm:px-6">
       <div className="max-w-6xl mx-auto">
         <SectionHeader
           title="Set up once, runs on its own"
           lede="Hours saved are summed from the run log. Pause one and the feed knows."
           meta={`${active} of ${state.workflows.length} active · ${totalHours.toFixed(1)}h saved all time`}
         />
-        <ul className="border-t border-line">
+        <ul className="bg-surface-2 rounded-[28px] p-2 space-y-1">
           {state.workflows.map(wf => (
             <Row key={wf.id} wf={wf} now={now} onToggle={() => act({ type: 'workflow/toggle', id: wf.id }, `${wf.name} ${wf.active ? 'paused' : 'enabled'}`)} />
           ))}

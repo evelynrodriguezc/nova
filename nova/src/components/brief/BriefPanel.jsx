@@ -42,7 +42,7 @@ function InsightRow({ insight, index, open, onOpen, leaving, nudge, onApply, onD
           <button
             onClick={onOpen}
             aria-expanded={open}
-            className="w-full text-left grid grid-cols-[1fr_auto] gap-x-5 items-start px-5 sm:px-6 pt-4 pb-3 group"
+            className="w-full text-left grid grid-cols-[1fr_auto] gap-x-5 items-start px-4 sm:px-5 pt-4 pb-3 group rounded-2xl transition-colors duration-200 hover:bg-surface-2 aria-expanded:bg-surface-2"
           >
             <div className="min-w-0">
               <p className="text-[12px] font-medium text-fg-subtle uppercase tracking-[0.08em]">{insight.category}</p>
@@ -54,7 +54,7 @@ function InsightRow({ insight, index, open, onOpen, leaving, nudge, onApply, onD
           </button>
           <div className="expand" data-open={open ? 'true' : 'false'} inert={!open}>
             <div>
-              <div className="px-5 sm:px-6 pb-5">
+              <div className="px-4 sm:px-5 pb-5 pt-1">
                 <p className="text-[14px] text-fg-muted leading-relaxed">{insight.description}</p>
                 <p className="font-mono text-[12px] text-fg-subtle mt-2">{insight.evidence.join(' · ')}</p>
                 <div className="flex items-center gap-2.5 mt-4">
@@ -119,7 +119,7 @@ export default function BriefPanel({ limit = 4 }) {
 
   return (
     <div className="object overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 sm:px-6 py-4 border-b border-line-soft">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 sm:px-6 pt-5 pb-2">
         <span className="inline-flex items-center gap-2.5 text-[15px] font-medium text-fg relative">
           <span className="relative inline-flex">
             <Star size={15} idle pulse={lastRun} className={`text-accent-fg ${nudge ? 'star-check' : ''}`} />
@@ -147,7 +147,7 @@ export default function BriefPanel({ limit = 4 }) {
           <p className="font-mono text-[12px] text-fg-subtle mt-5">{RULE_COUNT} rules · {state.tasks.length} tasks · {state.workflows.length} automations</p>
         </div>
       ) : (
-        <ul className="divide-y divide-line-soft">
+        <ul className="p-2 space-y-0.5">
           {shown.map((i, idx) => (
             <InsightRow key={i.id} insight={i} index={idx} open={openId === i.id} onOpen={() => setOpen(openId === i.id ? '' : i.id)}
               leaving={leaving === i.id} nudge={nudge && idx === 0} onApply={apply} onDismiss={dismiss} />
@@ -155,7 +155,7 @@ export default function BriefPanel({ limit = 4 }) {
         </ul>
       )}
 
-      <div className="px-5 sm:px-6 py-3 border-t border-line-soft bg-surface-2/60 font-mono text-[12px] text-fg-subtle flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+      <div className="px-5 sm:px-6 py-3.5 bg-surface-2/70 font-mono text-[12px] text-fg-subtle flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         {latest ? (
           <span key={latest.id} className="rise min-w-0 truncate">
             <span className="text-fg-muted">{actor.name}</span> {latest.action} {latest.target} · {formatRelative(latest.at, now)}

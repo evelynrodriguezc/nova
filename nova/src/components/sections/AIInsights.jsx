@@ -25,8 +25,7 @@ function TrendLine({ data, width = 520, height = 140 }) {
 
   return (
     <svg width="100%" viewBox={`0 0 ${width} ${height}`} fill="none" style={{ display: 'block' }} aria-hidden="true">
-      <line x1="0" y1={height - 0.5} x2={width} y2={height - 0.5} stroke="var(--line)" />
-      <path d={area} fill="var(--accent-fg)" fillOpacity="0.08" />
+            <path d={area} fill="var(--accent-fg)" fillOpacity="0.08" />
       <path ref={lineRef} d={line} stroke="var(--accent-fg)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"
         strokeDasharray={pathLength || undefined} strokeDashoffset={drawn ? 0 : pathLength}
         style={{ transition: 'stroke-dashoffset 1.6s cubic-bezier(0.4,0,0.2,1)' }} />
@@ -45,7 +44,7 @@ export default function AIInsights() {
   const sign = w.change >= 0 ? '+' : ''
 
   return (
-    <section id="signals" className="py-16 sm:py-24 px-5 sm:px-6 border-b border-line">
+    <section id="signals" className="py-16 sm:py-24 px-5 sm:px-6">
       <div className="max-w-6xl mx-auto">
         <SectionHeader
           title="How Nova decides"
@@ -53,7 +52,7 @@ export default function AIInsights() {
           meta={`${insights.length} firing now`}
         />
 
-        <div className="grid lg:grid-cols-[1.2fr_1fr] gap-x-16 gap-y-14 border-t border-line pt-8">
+        <div className="grid lg:grid-cols-[1.2fr_1fr] gap-x-16 gap-y-14">
           <div>
             <p className="font-mono text-[12px] text-fg-subtle">{formatDateRange(w.from, w.to)}</p>
             <p className="voice text-[30px] sm:text-[36px] leading-[1.15] text-fg mt-3 max-w-lg">
@@ -71,11 +70,11 @@ export default function AIInsights() {
             </div>
           </div>
 
-          <ol>
+          <ol className="bg-surface-2 rounded-[28px] p-2 self-start">
             {RULES.map((r, i) => {
               const n = firedByRule[r.id]
               return (
-                <li key={r.id} className="grid grid-cols-[44px_1fr_auto] gap-x-3 py-4 border-b border-line-soft first:pt-0">
+                <li key={r.id} className="grid grid-cols-[44px_1fr_auto] gap-x-3 px-4 py-4 rounded-[20px] transition-colors duration-200 hover:bg-surface">
                   <span className="num text-[26px] text-fg-subtle/60">0{i + 1}</span>
                   <div>
                     <p className="text-[15px] font-medium text-fg">{r.name}</p>

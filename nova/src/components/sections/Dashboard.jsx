@@ -27,7 +27,7 @@ function TaskRow({ task, state, now, completing, onComplete }) {
   return (
     <li className="row-wrap" data-leaving={on && task.status === 'done' ? 'true' : undefined}>
       <div>
-        <div className="flex items-center gap-3 py-2.5 pl-1 sm:pl-2">
+        <div className="flex items-center gap-3 py-2.5 px-3 rounded-xl transition-colors duration-150 hover:bg-surface-2">
           <button
             onClick={() => onComplete(task)}
             aria-label={`Mark "${task.title}" done`}
@@ -59,8 +59,8 @@ function ProjectRow({ project, state, now, expanded, onToggle, completing, onCom
   const flash = useFlash(project.progress)
 
   return (
-    <li className="border-b border-line">
-      <button onClick={onToggle} aria-expanded={expanded} className="press w-full text-left py-7 group">
+    <li className="rounded-[22px] transition-colors duration-200 hover:bg-surface has-[[aria-expanded=true]]:bg-surface">
+      <button onClick={onToggle} aria-expanded={expanded} className="w-full text-left px-5 sm:px-6 py-6 group">
         <div className="flex items-start sm:items-center gap-4">
           <div className="flex-1 min-w-0">
             <p className="font-display text-[22px] sm:text-[24px] font-semibold tracking-[-0.015em] leading-tight text-fg transition-transform duration-150 group-hover:translate-x-0.5">
@@ -91,9 +91,9 @@ function ProjectRow({ project, state, now, expanded, onToggle, completing, onCom
 
       <div className="expand" data-open={expanded ? 'true' : 'false'} inert={!expanded}>
         <div>
-          <ul className="pb-5 -mt-2 divide-y divide-line-soft border-t border-line-soft">
+          <ul className="px-3 sm:px-4 pb-4 -mt-1 space-y-0.5">
             {open.length === 0 ? (
-              <li className="py-3 font-mono text-[12px] text-fg-subtle">all {tasks.length} tasks done</li>
+              <li className="px-3 py-3 font-mono text-[12px] text-fg-subtle">all {tasks.length} tasks done</li>
             ) : open.map(t => <TaskRow key={t.id} task={t} state={state} now={now} completing={completing} onComplete={onComplete} />)}
           </ul>
         </div>
@@ -124,7 +124,7 @@ export default function Dashboard() {
   }
 
   return (
-    <section id="projects" className="py-16 sm:py-24 px-5 sm:px-6 border-b border-line">
+    <section id="projects" className="py-16 sm:py-24 px-5 sm:px-6">
       <div className="max-w-6xl mx-auto">
         <SectionHeader
           title="What's moving, what's stuck"
@@ -132,11 +132,11 @@ export default function Dashboard() {
           meta={`${doneCount} done · ${openTasks(state).length} open · updated ${lastUpdate ? formatRelative(lastUpdate, now) : '—'}`}
         />
 
-        <div className="flex items-center justify-between gap-4 border-b border-line pb-3">
+        <div className="flex items-center justify-between gap-4 mb-4 px-2">
           <p className="font-mono text-[12px] text-fg-subtle">{projects.length} {projects.length === 1 ? 'project' : 'projects'}</p>
           <Segmented options={FILTERS} value={filter} onChange={setFilter} label="Filter projects" />
         </div>
-        <ul>
+        <ul className="bg-surface-2 rounded-[28px] p-2 space-y-1">
           {projects.length === 0 && <li className="py-10 text-center font-mono text-[12px] text-fg-subtle">no projects match</li>}
           {projects.map(p => (
             <ProjectRow key={p.id} project={p} state={state} now={now} expanded={expanded === p.id}

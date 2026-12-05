@@ -20,7 +20,7 @@ function EventRow({ event, state, now, index }) {
   const actor = memberById(state, event.actorId)
   const isNova = event.actorId === 'nova'
   return (
-    <li className="rise grid grid-cols-[72px_14px_1fr] sm:grid-cols-[96px_14px_1fr] gap-x-3 sm:gap-x-4 py-3" style={{ '--i': index }}>
+    <li className="rise grid grid-cols-[72px_14px_1fr] sm:grid-cols-[96px_14px_1fr] gap-x-3 sm:gap-x-4 py-3 rounded-xl transition-colors duration-150 hover:bg-surface-2 pr-3" style={{ '--i': index }}>
       <span className="font-mono text-[12px] text-fg-subtle tabular-nums pt-0.5 text-right">{formatRelative(event.at, now)}</span>
       <span className="relative flex justify-center pt-[6px]">
         {isNova
@@ -69,7 +69,7 @@ export default function TeamActivity() {
   const totalOpen = load.reduce((n, l) => n + l.open.length, 0)
 
   return (
-    <section id="activity" className="py-16 sm:py-24 px-5 sm:px-6 border-b border-line">
+    <section id="activity" className="py-16 sm:py-24 px-5 sm:px-6">
       <div className="max-w-6xl mx-auto">
         <SectionHeader
           title="Everything that happened, including what Nova did"
@@ -77,7 +77,7 @@ export default function TeamActivity() {
           meta={`${state.events.length} events`}
         />
 
-        <div className="grid lg:grid-cols-[1.4fr_1fr] gap-x-16 gap-y-14 border-t border-line pt-6">
+        <div className="grid lg:grid-cols-[1.4fr_1fr] gap-x-16 gap-y-14">
           <div>
             <div className="mb-3 pl-[87px] sm:pl-[114px]">
               <Segmented options={FILTERS} value={filter} onChange={setFilter} label="Filter activity" />
