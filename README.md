@@ -10,11 +10,11 @@ Nova looks at a team's tasks, code, calendars and automations together, and spot
 
 ## What it does
 
-- **Today's brief.** A rules engine runs over the workspace in your browser and lists what is at risk, with the evidence it fired on, a confidence score and one action that actually changes state.
+- **Today's brief.** A rules engine runs over the workspace in your browser and lists what is at risk, with the evidence it fired on, a whole-percent confidence and one action that actually changes state. The four strongest show first; the rest are one click away. Several deadlines on one project become one card.
 - **Autopilot.** Left alone, Nova applies the strongest signal every few seconds, lets a day pass when the brief is clear, and stops after three simulated days. Any click or key hands control back to you.
-- **Live GitHub.** The activity feed and one rule read the public GitHub API: real pushes, real pull requests waiting for review. Type any username under the brief, or open `nova.evelynr.dev?gh=vercel`, and Nova reads that account instead. Requests go through a small read-only proxy ([`nova/api/github.ts`](nova/api/github.ts)) with one fine-grained token and a 15-minute CDN cache.
+- **Live GitHub.** The activity feed and one rule read the public GitHub API: real pushes, real pull requests waiting for review. Type any username under the brief and press **Try yours**, or open `nova.evelynr.dev?gh=vercel`, and Nova reads that account instead. Requests go through a small read-only proxy ([`nova/api/github.ts`](nova/api/github.ts)) with one fine-grained token and a 15-minute CDN cache.
 - **Time.** Press `d` or `+1 day` and the whole workspace ages honestly: stalled reviews get worse, deadlines pass, noisy automations go quiet, dismissals expire.
-- **⌘K.** One palette for everything on the page: apply or dismiss a signal, finish a task, pause an automation, let a day pass, switch theme, or type `gh <username>` to read another GitHub account. A native `<dialog>` and an ARIA combobox, no library.
+- **⌘K.** One palette for everything on the page. Empty, it offers six things: the three strongest signals, a day passing, another GitHub account, the theme. Type and it finds the rest: dismiss a signal, finish a task, pause an automation, jump to a section, or `gh <username>`. A native `<dialog>` and an ARIA combobox, no library.
 - **Receipts.** Every action shows what it changed, computed from the same selectors the page renders: `Reassigned · signals 5→4 · Marcus 6→5 · 1 event`.
 
 ## How the "AI" works, and doesn't
@@ -68,10 +68,10 @@ pnpm test       # 55 Vitest tests: rules, reducer, selectors, palette, GitHub pr
 
 The rules, the reducer and the selectors are pure functions, so they are tested without a DOM: [`nova/src/__tests__`](nova/src/__tests__).
 
-Keys on the page: `a` applies the top signal, `d` advances a day.
+Keys on the page: `⌘K` / `Ctrl K` opens the palette, `a` applies the top signal, `d` advances a day.
 
 ## Not built, on purpose
 
-Accounts, a backend, a real LLM, integrations beyond public GitHub reads, drag and drop. The point is data flowing end to end in the browser, with nothing faked.
+Accounts, a database, a real LLM, integrations beyond public GitHub reads (Slack, Linear and Notion need OAuth and a backend), drag and drop. The only server code is the read-only GitHub proxy. The point is data flowing end to end in the browser, with nothing faked. Running cost: $0.
 
 Design and code by Evelyn Rodríguez, December 2026.

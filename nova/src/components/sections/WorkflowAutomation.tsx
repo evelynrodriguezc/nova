@@ -60,7 +60,7 @@ function Connection({ name, on = false, detail = 'not connected', href }: { name
 }
 
 export default function WorkflowAutomation() {
-  const { state, act, now, github, githubUser } = useWorkspace()
+  const { state, act, now, github } = useWorkspace()
   const active = state.workflows.filter(w => w.active).length
   const totalHours = state.workflows.reduce((s, w) => s + workflowStats(w, now).hoursSaved, 0)
   const waste = Math.round(totalWaste(state, now))
@@ -82,10 +82,9 @@ export default function WorkflowAutomation() {
         {/* Connections: only what is actually wired. */}
         <div className="mt-4 bg-surface-2 rounded-[28px] px-5 sm:px-6 py-4 sm:py-5 flex flex-wrap items-center gap-x-6 sm:gap-x-8 gap-y-2.5">
           <p className="text-[13px] text-fg-subtle mr-auto">Connections</p>
-          <Connection name="GitHub" on={Boolean(github)} detail={github ? `${githubUser} · read-only · ${github.pulls.length} open PRs · fetched ${formatRelative(new Date(github.fetchedAt).toISOString())}` : 'offline'} href={github ? `https://github.com/${github.user}` : undefined} />
-          <Connection name="Slack" />
-          <Connection name="Linear" />
-          <Connection name="Notion" />
+          <Connection name="GitHub" on={Boolean(github)} detail={github ? `read-only · ${github.pulls.length} open PRs · ${formatRelative(new Date(github.fetchedAt).toISOString())}` : 'offline'} href={github ? `https://github.com/${github.user}` : undefined} />
+          {/* Private tools need OAuth and a backend; listed together so they wrap as one. */}
+          <Connection name="Slack · Linear · Notion" />
         </div>
       </div>
     </section>
