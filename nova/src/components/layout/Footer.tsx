@@ -1,4 +1,5 @@
 import { REPO_URL } from './Navbar'
+import GithubMark from '../ui/GithubMark'
 import { useWorkspace } from '../../store/useWorkspace'
 
 export default function Footer() {
@@ -9,7 +10,9 @@ export default function Footer() {
         <p><span className="text-fg font-medium">Nova</span> · by <a href="https://evelynr.dev" target="_blank" rel="noreferrer" className="link-draw text-fg-muted hover:text-fg">Evelyn Rodríguez</a></p>
         <div className="flex items-center gap-5">
           <button onClick={() => act({ type: 'reset' }, 'Demo reset')} className="link-draw hover:text-fg-muted">reset</button>
-          <a href={REPO_URL} target="_blank" rel="noreferrer" className="link-draw hover:text-fg-muted">github ↗</a>
+          <a href={REPO_URL} target="_blank" rel="noreferrer" aria-label="Source on GitHub" title="Source on GitHub" className="inline-flex p-1 -m-1 rounded-md text-fg-subtle hover:text-accent-fg transition-colors duration-200">
+            <GithubMark size={16} />
+          </a>
         </div>
       </div>
     </footer>
