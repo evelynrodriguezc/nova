@@ -4,6 +4,7 @@ import { reducer } from '../store/reducer'
 import { deriveInsights } from '../insights/rules'
 import { DAY } from '../lib/format'
 import { actionOf, must } from './helpers'
+import { LIMITS } from '../lib/limits'
 
 const NOW = Date.parse('2026-12-04T16:40:00Z')
 
@@ -55,6 +56,19 @@ describe('reducer', () => {
     expect(state.touched).toBeUndefined()
     expect(reducer(state, { type: 'task/complete', id: open.id }).touched).toBe(true)
     expect(reducer(state, { type: 'task/complete', id: open.id, auto: true }).touched).toBeUndefined()
+  })
+
+  it('saved history has a ceiling, however long the visitor stays', () => {
+    let s = state
+    for (let i = 0; i < LIMITS.eventsKept + 40; i++) s = reducer(s, { type: 'workflow/toggle', id: must(state.workflows[0]).id })
+    expect(s.events).toHaveLength(LIMITS.eventsKept)
+    expect(s.events[0]?.session).toBe(true)
+  })
+
+  it('expired dismissals are dropped instead of piling up', () => {
+    const old = { ...state, insights: { ...state.insights, dismissed: { 'stale:key': new Date(Date.now() - 30 * DAY).toISOString() } } }
+    const s = reducer(old, { type: 'insight/dismiss', key: 'fresh:key' })
+    expect(Object.keys(s.insights.dismissed)).toEqual(['fresh:key'])
   })
 
   it('reset returns a fresh seed', () => {

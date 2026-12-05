@@ -8,6 +8,7 @@ import { useWorkspace } from '../../store/useWorkspace'
 import { projectsWithProgress, memberById, openTasks } from '../../store/selectors'
 import { formatRelative, formatDate, DAY } from '../../lib/format'
 import { useFlash } from '../../lib/useAnimatedNumber'
+import { LIMITS } from '../../lib/limits'
 import type { ProjectStatus, ProjectView } from '../../store/selectors'
 import type { Task, Workspace } from '../../types'
 
@@ -100,7 +101,10 @@ function ProjectRow({ project, state, now, expanded, onToggle, completing, onCom
           <ul className="px-3 sm:px-4 pb-4 -mt-1 space-y-0.5">
             {open.length === 0 ? (
               <li className="px-3 py-3 font-mono text-[12px] text-fg-subtle">all {tasks.length} tasks done</li>
-            ) : open.map(t => <TaskRow key={t.id} task={t} state={state} now={now} completing={completing} onComplete={onComplete} />)}
+            ) : <>
+              {open.slice(0, LIMITS.projectTasks).map(t => <TaskRow key={t.id} task={t} state={state} now={now} completing={completing} onComplete={onComplete} />)}
+              {open.length > LIMITS.projectTasks && <li className="px-3 py-2 font-mono text-[12px] text-fg-subtle">+{open.length - LIMITS.projectTasks} more open · ⌘K finds any task</li>}
+            </>}
           </ul>
         </div>
       </div>
