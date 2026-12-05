@@ -33,7 +33,7 @@ export default function Hero() {
             No model, on purpose: five rules you can read, running in your browser.
           </p>
 
-          <p className="font-mono text-[12px] text-fg-subtle mt-8">
+          <p className="text-[13px] text-fg-subtle mt-8">
             <a href="#signals" className="link-draw text-fg-muted">why no model →</a>
           </p>
         </div>

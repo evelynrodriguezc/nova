@@ -45,10 +45,9 @@ export default function AIInsights() {
   const sign = w.change >= 0 ? '+' : ''
 
   return (
-    <section id="signals" className="py-10 sm:py-14 px-5 sm:px-6 border-b border-line">
+    <section id="signals" className="py-16 sm:py-24 px-5 sm:px-6 border-b border-line">
       <div className="max-w-6xl mx-auto">
         <SectionHeader
-          index="02"
           title="How Nova decides"
           lede="No model. Five rules, each showing its evidence. I chose rules over an LLM because there is no server to hide a key behind, rules are testable, and every signal can explain itself."
           meta={`${insights.length} firing now`}

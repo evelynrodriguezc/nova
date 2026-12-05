@@ -69,10 +69,9 @@ export default function TeamActivity() {
   const totalOpen = load.reduce((n, l) => n + l.open.length, 0)
 
   return (
-    <section id="activity" className="py-10 sm:py-14 px-5 sm:px-6 border-b border-line">
+    <section id="activity" className="py-16 sm:py-24 px-5 sm:px-6 border-b border-line">
       <div className="max-w-6xl mx-auto">
         <SectionHeader
-          index="04"
           title="Everything that happened, including what Nova did"
           lede="The event log. Your actions land here too."
           meta={`${state.events.length} events`}

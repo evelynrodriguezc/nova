@@ -45,7 +45,7 @@ function InsightRow({ insight, index, open, onOpen, leaving, nudge, onApply, onD
             className="w-full text-left grid grid-cols-[1fr_auto] gap-x-5 items-start px-5 sm:px-6 pt-4 pb-3 group"
           >
             <div className="min-w-0">
-              <p className="font-mono text-[12px] text-fg-subtle">{insight.category.toLowerCase()}</p>
+              <p className="text-[12px] font-medium text-fg-subtle uppercase tracking-[0.08em]">{insight.category}</p>
               <p className="voice text-[19px] sm:text-[21px] leading-[1.2] text-fg mt-0.5 transition-colors duration-200 group-hover:text-accent-fg">{insight.title}</p>
             </div>
             <span className="num text-[30px] text-fg-subtle pt-2" title="confidence">
@@ -128,10 +128,10 @@ export default function BriefPanel({ limit = 4 }) {
           Today's brief
           <span className="num text-[16px] text-fg-subtle"><RollingNumber value={insights.length} /></span>
         </span>
-        <span className="font-mono text-[12px] text-fg-subtle flex items-center gap-2">
+        <span className="text-[13px] text-fg-subtle flex items-center gap-2 tabular-nums">
           <span>{formatClock(now)}{simulated ? ' · simulated' : ''}</span>
-          <button onClick={() => act({ type: 'clock/advance', ms: DAY }, 'Advanced one day')} className="press px-2.5 py-1 rounded-full bg-surface-2 text-fg-muted hover:text-fg" title="Age the workspace by one day (d)">+1 day</button>
-          {simulated && <button onClick={() => act({ type: 'clock/reset' }, 'Back to today')} className="press px-2.5 py-1 rounded-full bg-surface-2 text-fg-muted hover:text-fg">today</button>}
+          <button onClick={() => act({ type: 'clock/advance', ms: DAY }, 'Advanced one day')} className="press px-2.5 py-1 rounded-full bg-surface-2 text-[12px] text-fg-muted hover:text-fg" title="Age the workspace by one day (d)">+1 day</button>
+          {simulated && <button onClick={() => act({ type: 'clock/reset' }, 'Back to today')} className="press px-2.5 py-1 rounded-full bg-surface-2 text-[12px] text-fg-muted hover:text-fg">today</button>}
         </span>
       </div>
 

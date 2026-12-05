@@ -81,7 +81,7 @@ function ProjectRow({ project, state, now, expanded, onToggle, completing, onCom
           </div>
           <div className="flex items-center gap-4 shrink-0 pt-1">
             <StatusPill status={project.status} />
-            <span className={`num text-[34px] text-fg w-16 text-right ${flash}`}><RollingNumber value={project.progress} /><span className="text-[16px] text-fg-subtle">%</span></span>
+            <span className={`num text-[34px] text-fg w-20 text-right whitespace-nowrap ${flash}`}><RollingNumber value={project.progress} /><span className="text-[16px] text-fg-subtle">%</span></span>
             <svg width="14" height="14" viewBox="0 0 12 12" fill="none" aria-hidden="true" className={`text-fg-subtle transition-transform duration-200 ${expanded ? 'rotate-90' : ''}`}>
               <path d="M4 2L8 6L4 10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
@@ -124,10 +124,9 @@ export default function Dashboard() {
   }
 
   return (
-    <section id="projects" className="py-10 sm:py-14 px-5 sm:px-6 border-b border-line">
+    <section id="projects" className="py-16 sm:py-24 px-5 sm:px-6 border-b border-line">
       <div className="max-w-6xl mx-auto">
         <SectionHeader
-          index="01"
           title="What's moving, what's stuck"
           lede="Tick a task. Every number on the page moves."
           meta={`${doneCount} done · ${openTasks(state).length} open · updated ${lastUpdate ? formatRelative(lastUpdate, now) : '—'}`}

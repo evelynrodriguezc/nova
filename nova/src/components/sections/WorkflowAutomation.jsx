@@ -43,10 +43,9 @@ export default function WorkflowAutomation() {
   const totalHours = state.workflows.reduce((s, w) => s + workflowStats(w, now).hoursSaved, 0)
 
   return (
-    <section id="automations" className="py-10 sm:py-14 px-5 sm:px-6 border-b border-line">
+    <section id="automations" className="py-16 sm:py-24 px-5 sm:px-6 border-b border-line">
       <div className="max-w-6xl mx-auto">
         <SectionHeader
-          index="03"
           title="Set up once, runs on its own"
           lede="Hours saved are summed from the run log. Pause one and the feed knows."
           meta={`${active} of ${state.workflows.length} active · ${totalHours.toFixed(1)}h saved all time`}
