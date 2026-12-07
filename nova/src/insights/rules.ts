@@ -270,6 +270,22 @@ function waitingPulls(external: GithubData | null, now: number): RawInsight[] {
     })
 }
 
+/**
+ * What each rule has to look at to fire. A signal that joins several tools is
+ * one no single tool can show its team, so it leads the brief whatever its
+ * confidence; within the same reach, the more confident signal goes first.
+ */
+export const SOURCES: Record<RuleId, readonly string[]> = {
+  'stalled-review': ['tasks'],
+  overload: ['tasks'],
+  batchable: ['tasks'],
+  'deadline-risk': ['tasks'],
+  'hidden-dependency': ['tasks', 'code', 'calendar'],
+  'duplicate-workflow': ['automations'],
+  'noisy-workflow': ['automations'],
+  'waiting-pr': ['code'],
+}
+
 export function deriveInsights(state: Workspace, now: number = Date.now(), external: GithubData | null = null): Insight[] {
   const all = [
     ...stalledReviews(state, now),
@@ -288,7 +304,7 @@ export function deriveInsights(state: Workspace, now: number = Date.now(), exter
     })
     // Confidence is shown as a whole percent; rounding here covers every rule.
     .map((i): Insight => ({ ...i, id: i.key, confidence: Math.round(i.confidence) }))
-    .sort((a, b) => b.confidence - a.confidence)
+    .sort((a, b) => SOURCES[b.rule].length - SOURCES[a.rule].length || b.confidence - a.confidence)
 }
 
 export const RULES: { id: RuleId; name: string; description: string }[] = [
