@@ -37,7 +37,7 @@ function TaskRow({ task, state, now, completing, onComplete }: TaskRowProps) {
           <button
             onClick={() => onComplete(task)}
             aria-label={`Mark "${task.title}" done`}
-            className={`w-[20px] h-[20px] rounded-full border transition-all duration-300 shrink-0 flex items-center justify-center active:scale-90 ${on ? 'bg-accent border-accent scale-110' : 'border-fg-subtle/60 hover:border-accent-fg hover:scale-110'}`}
+            className={`hit w-[20px] h-[20px] rounded-full border transition-all duration-300 shrink-0 flex items-center justify-center active:scale-90 ${on ? 'bg-accent border-accent scale-110' : 'border-fg-subtle/60 hover:border-accent-fg hover:scale-110'}`}
             style={{ transitionTimingFunction: 'var(--spring)' }}
           >
             <svg viewBox="0 0 16 16" width="12" height="12" fill="none" aria-hidden="true">
@@ -147,7 +147,7 @@ export default function Dashboard() {
           <p className="font-mono text-[12px] text-fg-subtle whitespace-nowrap">{projects.length} {projects.length === 1 ? 'project' : 'projects'}</p>
           <Segmented options={FILTERS} value={filter} onChange={setFilter} label="Filter projects" />
         </div>
-        <ul className="bg-surface-2 rounded-[28px] p-2 space-y-1.5">
+        <ul className="space-y-2">
           {projects.length === 0 && <li className="py-10 text-center font-mono text-[12px] text-fg-subtle">no projects match</li>}
           {projects.map(p => (
             <ProjectRow key={p.id} project={p} state={state} now={now} expanded={expanded === p.id}

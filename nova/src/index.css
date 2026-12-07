@@ -17,7 +17,8 @@
   --line-soft: #f1e4ea;
   --fg: #231520;
   --fg-muted: #6b5663;
-  --fg-subtle: #9a8591;
+  /* 4.5:1 or better on canvas, surface and surface-2 */
+  --fg-subtle: #75606c;
   --accent: #831843;
   --accent-hover: #6b133c;
   --accent-fg: #a0164f;
@@ -42,11 +43,12 @@
   --line-soft: rgba(255, 255, 255, 0.06);
   --fg: #ffffff;
   --fg-muted: rgba(255, 255, 255, 0.62);
-  --fg-subtle: rgba(255, 255, 255, 0.45);
+  --fg-subtle: rgba(255, 255, 255, 0.5);
   --accent: #831843;
   --accent-hover: #9d1d52;
-  --accent-fg: #d4286b;
-  --accent-soft: rgba(212, 40, 107, 0.14);
+  /* Accent as text: 4.5:1 or better on canvas, surface, surface-2 and accent-soft */
+  --accent-fg: #e05c8f;
+  --accent-soft: rgba(212, 40, 107, 0.1);
   --team: #9db4c8;
   --team-soft: rgba(157, 180, 200, 0.14);
   --glow: rgba(212, 40, 107, 0.22);
@@ -98,6 +100,10 @@
 }
 
 @layer components {
+  /* A larger invisible hit area for small controls, so thumbs land without the layout growing. */
+  .hit { position: relative; }
+  .hit::after { content: ''; position: absolute; inset: -8px; }
+
   /* Measured numbers: the display face, tabular, same weight as titles. */
   .num {
     font-family: var(--font-display);

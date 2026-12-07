@@ -46,6 +46,7 @@ export default function GithubTry() {
           placeholder="any GitHub username"
           aria-label="GitHub username"
           aria-invalid={invalid}
+          aria-describedby="gh-status"
           className={`bg-surface rounded-full px-4 py-2 flex-1 min-w-0 text-[14px] text-fg placeholder:text-fg-subtle outline-none ring-1 transition-shadow ${invalid ? 'ring-accent-fg' : 'ring-line focus:ring-accent-fg'}`}
         />
         <button type="submit" className="press px-4 py-2 rounded-full bg-accent text-white text-[14px] font-semibold hover:bg-accent-hover shrink-0">Try yours</button>
@@ -54,12 +55,13 @@ export default function GithubTry() {
         <GithubMark size={15} />
         <span className="text-fg-subtle shrink-0">Live from</span>
         <a href={`https://github.com/${githubUser}`} target="_blank" rel="noreferrer" className="link-draw text-fg font-medium min-w-0 truncate">{githubUser}</a>
-        <span className="text-fg-subtle shrink-0">· {status}</span>
+        {/* Announced: a bad name, a missing user or a rate limit is said, not only coloured. */}
+        <span id="gh-status" role="status" className={`shrink-0 ${invalid ? 'text-accent-fg' : 'text-fg-subtle'}`}>· {invalid ? 'not a valid username' : status}</span>
         {githubUser !== DEFAULT_USER && githubStatus === 'ok' && (
-          <button type="button" onClick={copyLink} className="link-draw text-accent-fg shrink-0">copy link</button>
+          <button type="button" onClick={copyLink} className="hit link-draw text-accent-fg shrink-0">copy link</button>
         )}
         {githubUser !== DEFAULT_USER && (
-          <button type="button" onClick={() => setGithubUser(DEFAULT_USER)} className="link-draw text-fg-subtle hover:text-fg-muted shrink-0">reset</button>
+          <button type="button" onClick={() => setGithubUser(DEFAULT_USER)} className="hit link-draw text-fg-subtle hover:text-fg-muted shrink-0">reset</button>
         )}
       </span>
     </form>
