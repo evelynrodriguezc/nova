@@ -26,22 +26,22 @@ const rows: Row[] = [
   ['aurora', 'Logo refinement round 2', 'marcus', 'done', 5, ['design'], null, 6],
   ['aurora', 'Marketing site hero concepts', 'marcus', 'done', 5, ['design'], null, 5],
   ['aurora', 'Pricing page copy audit', 'sarah', 'done', 2, ['writing'], null, 0.05],
-  ['aurora', 'Component library tokens', 'priya', 'done', 8, ['code'], null, 3],
+  ['aurora', 'Component library tokens', 'nina', 'done', 8, ['code'], null, 3],
   ['aurora', 'Design review: dashboard screens', 'marcus', 'review', 3, ['design'], 3, 4],
   ['aurora', 'Email template refresh', 'marcus', 'in-progress', 3, ['design'], 5, 1],
   // Confluence → Notion: 52%, migration due tomorrow
   ['notion', 'Inventory Confluence spaces', 'tom', 'done', 2, ['ops'], null, 15],
   ['notion', 'Map page hierarchy', 'tom', 'done', 3, ['ops'], null, 4],
-  ['notion', 'Export engineering wiki', 'priya', 'done', 5, ['ops', 'code'], null, 6],
-  ['notion', 'Migrate engineering wiki', 'priya', 'in-progress', 8, ['ops', 'code'], 0.7, 0.5],
+  ['notion', 'Export engineering wiki', 'nina', 'done', 5, ['ops', 'code'], null, 6],
+  ['notion', 'Migrate engineering wiki', 'nina', 'in-progress', 8, ['ops', 'code'], 0.7, 0.5],
   ['notion', 'Migrate design docs', 'marcus', 'todo', 5, ['ops'], 6, 2],
   ['notion', 'Redirect old links', 'ana', 'todo', 3, ['code'], 8, 3],
   // API Rate Limiting: 34%
   ['ratelimit', 'Spike: token bucket vs sliding window', 'ana', 'done', 3, ['code'], null, 5],
   ['ratelimit', 'Rate limit middleware', 'ana', 'done', 8, ['code'], null, 0.2],
   ['ratelimit', 'Per-tenant quota config', 'ana', 'in-progress', 5, ['code'], 4, 0.2],
-  ['ratelimit', 'Dashboard: usage graphs', 'priya', 'todo', 5, ['code'], 9, 4],
-  ['ratelimit', 'Alerting on 429 spikes', 'priya', 'todo', 3, ['code', 'ops'], 10, 4],
+  ['ratelimit', 'Dashboard: usage graphs', 'nina', 'todo', 5, ['code'], 9, 4],
+  ['ratelimit', 'Alerting on 429 spikes', 'nina', 'todo', 3, ['code', 'ops'], 10, 4],
   ['ratelimit', 'Rate limiting docs', 'tom', 'todo', 2, ['writing'], 12, 4],
   // Q1 Investor Deck: done
   ['deck', 'Narrative outline', 'sarah', 'done', 3, ['writing'], null, 20],
@@ -79,7 +79,7 @@ export const SAMPLE_BOARD: Board = {
 }
 
 /** People are sample data on every board; Linear says who owns what through an "Owner" label group. */
-export const OWNERS = ['sarah', 'marcus', 'priya', 'tom', 'ana'] as const
+export const OWNERS = ['sarah', 'marcus', 'nina', 'tom', 'ana'] as const
 /** Who wrote and who reviews the board's pull request. Their calendars are sample data too. */
 export const PULL_AUTHOR = 'ana'
-export const PULL_REVIEWER = 'priya'
+export const PULL_REVIEWER = 'nina'

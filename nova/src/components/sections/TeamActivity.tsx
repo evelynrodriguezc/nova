@@ -94,7 +94,8 @@ export default function TeamActivity() {
             </ul>
           </div>
 
-          <div>
+          {/* Phones skip the bars: the Overloaded owner rule already says who carries too much. */}
+          <div className="max-sm:hidden">
             <div className="flex items-baseline justify-between mb-4 sm:mb-5">
               <p className="font-mono text-[12px] text-fg-subtle">open tasks per person</p>
               <p className="font-mono text-[12px] text-fg-subtle tabular-nums">{totalOpen} total</p>

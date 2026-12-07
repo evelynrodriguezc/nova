@@ -21,7 +21,7 @@ export function createSeed(now: number = Date.now(), board: Board = SAMPLE_BOARD
     { id: 'sarah', name: 'Sarah Kim', initials: 'SK', role: 'Product Lead', tone: 'accent', status: 'online' },
     { id: 'marcus', name: 'Marcus Reid', initials: 'MR', role: 'Design Lead', tone: 'neutral', status: 'online' },
     // planted: out at a conference from the day after tomorrow, before the quota work is due
-    { id: 'priya', name: 'Priya Shetty', initials: 'PS', role: 'Engineering', tone: 'ok', status: 'online', away: [{ from: inDays(2.5), to: inDays(7.5), reason: 'conference' }] },
+    { id: 'nina', name: 'Nina Park', initials: 'NP', role: 'Engineering', tone: 'ok', status: 'online', away: [{ from: inDays(2.5), to: inDays(7.5), reason: 'conference' }] },
     { id: 'tom', name: 'Tom Liu', initials: 'TL', role: 'Marketing', tone: 'warn', status: 'away' },
     { id: 'ana', name: 'Ana Costa', initials: 'AC', role: 'Engineering', tone: 'danger', status: 'offline' },
   ]
@@ -137,7 +137,7 @@ export function createSeed(now: number = Date.now(), board: Board = SAMPLE_BOARD
 
   // The week before a ship. Specific on purpose: a quoted comment, a merged PR number, one human mistake.
   const events: WorkspaceEvent[] = [
-    { id: 'e-pr', at: ago(0.3), actorId: 'priya', type: 'code', action: 'merged', target: '#412 fix/redirect-map into main' },
+    { id: 'e-pr', at: ago(0.3), actorId: 'nina', type: 'code', action: 'merged', target: '#412 fix/redirect-map into main' },
     { id: 'e-comment', at: ago(0.4), actorId: 'marcus', type: 'comment', action: 'commented on Design review:', target: '"can\u2019t get to this until the icon set is out, sorry"' },
     { id: 'e-ai-flag', at: ago(0.6), actorId: 'nova', type: 'ai', action: 'flagged', target: 'Icon set v2 as blocking the design review' },
     { id: 'e-tom', at: ago(1.5), actorId: 'tom', type: 'task', action: 'moved back to todo', target: 'Rate limiting docs, scope changed' },
