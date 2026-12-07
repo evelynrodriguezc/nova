@@ -79,8 +79,8 @@ export default function WorkflowAutomation() {
           ))}
         </ul>
 
-        {/* Connections: only what is actually wired. */}
-        <div className="mt-4 bg-surface-2 rounded-[28px] px-5 sm:px-6 py-4 sm:py-5 flex flex-wrap items-center gap-x-6 sm:gap-x-8 gap-y-2.5">
+        {/* Connections: only what is actually wired. Phones skip it; the hero already says what is live. */}
+        <div className="max-sm:hidden mt-4 bg-surface-2 rounded-[28px] px-5 sm:px-6 py-4 sm:py-5 flex flex-wrap items-center gap-x-6 sm:gap-x-8 gap-y-2.5">
           <p className="text-[13px] text-fg-subtle mr-auto">Connections</p>
           <Connection name="GitHub" on={Boolean(github)} detail={github ? `read-only · ${github.pulls.length} open PRs · ${formatRelative(new Date(github.fetchedAt).toISOString())}` : 'offline'} href={github ? `https://github.com/${github.user}` : undefined} />
           {/* Private tools need OAuth and a backend; listed together so they wrap as one. */}
