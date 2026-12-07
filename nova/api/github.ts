@@ -11,7 +11,7 @@
  * Env: GITHUB_TOKEN (fine-grained, public repositories read-only).
  */
 import type { ProxyPayload, RawEvent, RawPull, RawRepo } from '../src/github/api-types'
-import { CACHE_OK, clientIp, crossSite, overLimit, reply } from './_shared'
+import { CACHE_OK, clientIp, crossSite, overLimit, reply } from './_shared.js'
 
 const API = 'https://api.github.com'
 const USER_RE = /^[A-Za-z0-9-]{1,39}$/
