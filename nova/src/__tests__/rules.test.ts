@@ -139,7 +139,7 @@ describe('hidden dependencies', () => {
 
   it('fires on a task the board calls healthy, naming the PR and the absence', () => {
     expect(card.title).toBe('Per-tenant quota config looks on track, but waits on #418')
-    expect(card.description).toContain('PR #418 (per-tenant quota store) has no approval yet')
+    expect(card.description).toMatch(/^It has no approval yet, and Priya, its only reviewer, is out /)
     expect(card.action?.label).toBe('Ask Priya to review')
     expect(card.action).toMatchObject({ kind: 'request-review', payload: { pullId: 'pr-418', dueAt: awayFrom } })
   })

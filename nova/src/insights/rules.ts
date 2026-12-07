@@ -180,7 +180,7 @@ function hiddenDependencies(state: Workspace, now: number): RawInsight[] {
         category: 'Dependency',
         tone: 'warn',
         title: `${t.title} looks on track, but waits on ${pr}`,
-        description: `PR ${pr} (${pull.title}) has no approval yet. ${first}, its only reviewer, is out ${formatDate(out.from)} to ${formatDate(out.to)}, and the task is due ${formatDate(t.dueAt)}.`,
+        description: `It has no approval yet, and ${first}, its only reviewer, is out ${formatDate(out.from)} to ${formatDate(out.to)}. The task is due ${formatDate(t.dueAt)}.`,
         confidence: clamp(Math.round(75 + (due - Math.max(now, ts(out.from))) / DAY * 4), 75, 94),
         action: (leavesLater
           ? { kind: 'request-review', label: `Ask ${first} to review`, payload: { pullId: pull.id, taskId: t.id, dueAt: out.from } }

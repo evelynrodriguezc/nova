@@ -1,10 +1,12 @@
 # Nova
 
-**Six problems your team hasn't noticed yet.** Nova found them.
+**A portfolio project by [Evelyn R.](https://evelynr.dev), software engineer.**
 
-Nova looks at a team's tasks, code, calendars and automations together, and spots what's about to go wrong before anyone else does: a task that looks fine but waits on a review nobody can do, two automations paying for the same job, one person holding half the work. Everything on the page is live state: apply a suggestion, finish a task, pause an automation, let a day pass, and the brief changes. No account, no database, no model.
+Nova reads a demo team's tasks, code, calendars and automations together and spots what's about to go wrong: a task that looks fine but waits on a review nobody can do, two automations paying for the same job, one person holding half the work. Eight plain rules, no AI model. Tasks come live from a demo Linear workspace and code from GitHub; people, calendars and automations are sample data. Everything on the page is live state: apply a suggestion, finish a task, pause an automation, let a day pass, and the brief changes.
 
 **Live:** [nova.evelynr.dev](https://nova.evelynr.dev) · [![CI](https://github.com/evelynrodriguezc/nova/actions/workflows/ci.yml/badge.svg)](https://github.com/evelynrodriguezc/nova/actions/workflows/ci.yml)
+
+**Where to look in the code:** the [rules engine](nova/src/insights/rules.ts) (pure functions, tested) · the [typed actions and reducer](nova/src/store/reducer.ts) every click goes through · the [Linear proxy](nova/api/linear.ts) and its [date replay](nova/src/linear/client.ts).
 
 ![Nova on autopilot: it finds problems across tasks, code and automations, and fixes them one by one until you take over](docs/nova-autopilot.gif)
 
@@ -65,7 +67,7 @@ pnpm dev        # http://localhost:5173
 pnpm build      # production build to nova/dist
 pnpm lint
 pnpm typecheck  # tsc --noEmit, strict
-pnpm test       # 74 Vitest tests: rules, reducer, selectors, palette, both proxies, Linear mapping
+pnpm test       # 82 Vitest tests: rules, reducer, selectors, palette, brief, both proxies, Linear mapping
 ```
 
 The rules, the reducer and the selectors are pure functions, so they are tested without a DOM: [`nova/src/__tests__`](nova/src/__tests__).
@@ -76,4 +78,4 @@ Keys on the page: `⌘K` / `Ctrl K` opens the palette, `a` applies the top signa
 
 Accounts, a database, a real LLM, connecting your own Linear or Slack (that needs OAuth, token storage and a backend; nobody should connect a work account to a portfolio), writing back to Linear, drag and drop. The only server code is two read-only proxies. The point is data flowing end to end in the browser, with every stand-in labelled. Running cost: $0.
 
-Design and code by Evelyn Rodríguez, December 2026.
+Design and code by Evelyn R., December 2026.

@@ -55,6 +55,13 @@ describe('selectors', () => {
     expect(weeklySummary(state, NOW).topProject).toBeTruthy()
   })
 
+  it('weekly summary counts last week in tasks, not a percentage', () => {
+    const w = weeklySummary(state, NOW)
+    const day = 86_400_000
+    const lastWeek = state.tasks.filter(t => t.completedAt && NOW - Date.parse(t.completedAt) > 7 * day && NOW - Date.parse(t.completedAt) <= 14 * day)
+    expect(w.doneLastWeek).toBe(lastWeek.length)
+  })
+
   it('merges external events into the feed, newest first', () => {
     const external: GithubData = { user: 'evelyn', fetchedAt: NOW, repos: [], pulls: [], events: [{ id: 'gh-1', at: new Date(NOW - 1000).toISOString(), actorId: 'evelyn', type: 'github', action: 'pushed to', target: 'nova' }] }
     const feed = recentEvents(state, 3, external)
