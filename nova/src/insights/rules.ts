@@ -178,14 +178,16 @@ function hiddenDependencies(state: Workspace, now: number): RawInsight[] {
       const leavesLater = ts(out.from) > now
       const first = reviewer.name.split(' ')[0] ?? reviewer.name
       const project = state.projects.find(p => p.id === t.projectId)
+      // A real pull request names its repo; the sample one lives in the team's only repo.
+      const pr = pull.url ? `${pull.repo}#${pull.number}` : `#${pull.number}`
       return [{
         rule: 'hidden-dependency',
         key: `hidden-dependency:${t.id}`,
         category: 'Dependency',
         tone: 'warn',
-        title: `${t.title} looks on track, but waits on #${pull.number}`,
-        description: `${project?.name ?? 'The project'} reads on track. But PR #${pull.number} (${pull.title}) has no approval, and ${first}, its only reviewer, is out ${formatDate(out.from)} to ${formatDate(out.to)}. The task is due ${formatDate(t.dueAt)}.`,
-        evidence: ['on track on the board', `#${pull.number} not approved`, `${first} out from ${formatDate(out.from)}`],
+        title: `${t.title} looks on track, but waits on ${pr}`,
+        description: `${project?.name ?? 'The project'} reads on track. But PR ${pr} (${pull.title}) has no approval, and ${first}, its only reviewer, is out ${formatDate(out.from)} to ${formatDate(out.to)}. The task is due ${formatDate(t.dueAt)}.`,
+        evidence: ['on track on the board', `${pr} not approved`, `${first} out from ${formatDate(out.from)}`],
         confidence: clamp(Math.round(75 + (due - Math.max(now, ts(out.from))) / DAY * 4), 75, 94),
         action: (leavesLater
           ? { kind: 'request-review', label: `Ask ${shortName(reviewer)} to review before ${formatDate(out.from)}`, payload: { pullId: pull.id, taskId: t.id, dueAt: out.from } }

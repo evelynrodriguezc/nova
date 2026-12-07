@@ -48,6 +48,7 @@ function TaskRow({ task, state, now, completing, onComplete }: TaskRowProps) {
             {task.title}
             {task.flagged && <span className="ml-2 font-mono text-[12px] text-accent-fg">flagged</span>}
           </span>
+          {task.ref && <span className="font-mono text-[12px] text-fg-subtle hidden sm:inline">{task.ref}</span>}
           <span className="font-mono text-[12px] text-fg-subtle hidden sm:inline">{task.status.replace('-', ' ')}</span>
           {dueLabel && <span className={`font-mono text-[12px] ${dueTone} hidden sm:inline`}>{dueLabel}</span>}
           <Avatar member={owner} size="xs" />
@@ -153,6 +154,11 @@ export default function Dashboard() {
               onToggle={() => setExpanded(expanded === p.id ? null : p.id)} completing={completing} onComplete={complete} />
           ))}
         </ul>
+        {state.board?.source === 'linear' && (
+          <p className="mt-3 px-2 font-mono text-[12px] text-fg-subtle text-center">
+            Tasks read live from a demo Linear workspace<span className="hidden sm:inline"> · </span><br className="sm:hidden" />dates replayed to today
+          </p>
+        )}
       </div>
     </section>
   )

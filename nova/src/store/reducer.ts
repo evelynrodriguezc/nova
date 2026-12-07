@@ -31,19 +31,27 @@ function liveDismissals(dismissed: Record<string, ISODate>, now: ISODate): Recor
   return Object.fromEntries(Object.entries(dismissed).filter(([, at]) => new Date(at).getTime() > cutoff))
 }
 
+/** Nothing applied, no time skipped, no visitor input: swapping the data underneath loses nothing. */
+const pristine = (state: Workspace): boolean =>
+  !state.touched && state.insights.applied.length === 0 && (state.clock?.offsetMs ?? 0) === 0
+
 export function reducer(state: Workspace, action: Action): Workspace {
   // Everything is stamped with the workspace clock, which may be advanced by the visitor.
   const now = new Date(Date.now() + (state.clock?.offsetMs ?? 0)).toISOString()
   const next = reduce(state, action, now)
-  // Autopilot actions never count as the visitor's; a visitor's first action pins the state.
-  if (next !== state && !action.auto && action.type !== 'reset' && !next.touched) return { ...next, touched: true }
+  // Autopilot actions and data loads never count as the visitor's; a visitor's first action pins the state.
+  if (next !== state && !action.auto && action.type !== 'reset' && action.type !== 'board/load' && !next.touched) return { ...next, touched: true }
   return next
 }
 
 function reduce(state: Workspace, action: Action, now: ISODate): Workspace {
   switch (action.type) {
     case 'reset':
-      return createSeed()
+      return createSeed(Date.now(), state.board)
+
+    case 'board/load':
+      // Replay the new board only while nothing has happened yet; otherwise keep it for the next reset.
+      return pristine(state) ? createSeed(Date.now(), action.board) : { ...state, board: action.board }
 
     case 'clock/advance':
       return { ...state, clock: { offsetMs: (state.clock?.offsetMs ?? 0) + action.ms } }

@@ -11,26 +11,13 @@
  * Env: GITHUB_TOKEN (fine-grained, public repositories read-only).
  */
 import type { ProxyPayload, RawEvent, RawPull, RawRepo } from '../src/github/api-types'
+import { CACHE_OK, clientIp, crossSite, overLimit, reply } from './_shared'
 
 const API = 'https://api.github.com'
 const USER_RE = /^[A-Za-z0-9-]{1,39}$/
 const REPO_RE = /^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/
-const LIMIT_PER_MINUTE = 20
 
-const CACHE_OK = 'public, max-age=60, s-maxage=900, stale-while-revalidate=600'
 const CACHE_NOT_FOUND = 'public, max-age=60, s-maxage=300'
-
-function reply(status: number, body: ProxyPayload | { error: string }, cache = 'no-store'): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      'content-type': 'application/json; charset=utf-8',
-      'cache-control': cache,
-      'x-nova-proxy': '1',
-      'x-content-type-options': 'nosniff',
-    },
-  })
-}
 
 class Upstream extends Error {
   readonly status: number
@@ -49,28 +36,6 @@ async function gh<T>(path: string, token: string): Promise<T> {
   if (!res.ok) throw new Upstream(res.status)
   return res.json() as Promise<T>
 }
-
-/** Fixed-window counter in Upstash Redis. Fails open: a limiter outage must not take the demo down. */
-async function overLimit(ip: string | null): Promise<boolean> {
-  const url = process.env.UPSTASH_REDIS_REST_URL
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN
-  if (!url || !token || !ip) return false
-  const key = `nova:rl:${ip}:${Math.floor(Date.now() / 60_000)}`
-  try {
-    const res = await fetch(`${url}/pipeline`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-      body: JSON.stringify([['INCR', key], ['EXPIRE', key, '60']]),
-    })
-    const [incr] = (await res.json()) as { result?: unknown }[]
-    return Number(incr?.result) > LIMIT_PER_MINUTE
-  } catch {
-    return false
-  }
-}
-
-const clientIp = (request: Request): string | null =>
-  request.headers.get('x-real-ip') ?? request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? null
 
 // Only the fields the client maps. Keeps the cached payload small and the surface obvious.
 const trimEvent = (e: RawEvent): RawEvent => ({
@@ -102,8 +67,7 @@ const trimPull = (p: RawPull): RawPull => ({
 export async function GET(request: Request): Promise<Response> {
   // Browsers say where a request came from. Refuse other sites embedding this endpoint;
   // non-browser clients send nothing and meet the rate limit instead.
-  const site = request.headers.get('sec-fetch-site')
-  if (site && site !== 'same-origin') return reply(403, { error: 'forbidden' })
+  if (crossSite(request)) return reply(403, { error: 'forbidden' })
 
   const user = new URL(request.url).searchParams.get('user') ?? ''
   if (!USER_RE.test(user)) return reply(400, { error: 'bad user' })
@@ -123,11 +87,12 @@ export async function GET(request: Request): Promise<Response> {
       safeRepos.map(r => gh<RawPull[]>(`/repos/${r.full_name}/pulls?state=open&sort=created&direction=asc&per_page=10`, token)
         .catch((err: unknown): RawPull[] => { if (err instanceof Upstream && (err.status === 403 || err.status === 429)) throw err; return [] })),
     )
-    return reply(200, {
+    const body: ProxyPayload = {
       events: events.map(trimEvent),
       repos: safeRepos.map(trimRepo),
       pulls: pullLists.flat().map(trimPull),
-    }, CACHE_OK)
+    }
+    return reply(200, body, CACHE_OK)
   } catch (err) {
     if (err instanceof Upstream && err.status === 404) return reply(404, { error: 'not found' }, CACHE_NOT_FOUND)
     if (err instanceof Upstream && (err.status === 403 || err.status === 429)) return reply(429, { error: 'rate limited' })
