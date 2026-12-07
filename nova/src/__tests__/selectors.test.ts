@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { createSeed } from '../store/seed'
 import { reducer } from '../store/reducer'
-import { projectsWithProgress, stats, dailySeries, memberLoad, weeklySummary, recentEvents } from '../store/selectors'
+import { projectsWithProgress, stats, dailySeries, memberLoad, weeklySummary, recentEvents, sessionTally } from '../store/selectors'
 import { snapshot, describeDiff } from '../store/receipt'
 import { formatRelative, numberWord } from '../lib/format'
 import { memberById } from '../store/selectors'
@@ -118,5 +118,17 @@ describe('github', () => {
 
   it('turns a gh: actor id into a member', () => {
     expect(memberById(createSeed(NOW), 'gh:torvalds')).toMatchObject({ name: 'torvalds', initials: 'TO', tone: 'team' })
+  })
+})
+
+describe('session tally', () => {
+  it('starts at zero and counts what the visitor changes', () => {
+    const state = createSeed(NOW)
+    expect(sessionTally(state)).toEqual({ applied: 0, tasksClosed: 0, days: 0 })
+    const open = state.tasks.find(t => t.status === 'todo')
+    if (!open) throw new Error('seed has no open task')
+    let s = reducer(state, { type: 'task/complete', id: open.id })
+    s = reducer(s, { type: 'clock/advance', ms: 86_400_000 })
+    expect(sessionTally(s)).toEqual({ applied: 0, tasksClosed: 1, days: 1 })
   })
 })

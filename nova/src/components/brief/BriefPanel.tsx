@@ -3,7 +3,7 @@ import Star from '../ui/Star'
 import RollingNumber from '../ui/RollingNumber'
 import { useWorkspace } from '../../store/useWorkspace'
 import { RULE_COUNT, RULES } from '../../insights/rules'
-import { memberById } from '../../store/selectors'
+import { memberById, sessionTally } from '../../store/selectors'
 import { formatClock, formatRelative, DAY } from '../../lib/format'
 import { isGithubUrl } from '../../github/client'
 import type { Action, Insight } from '../../types'
@@ -128,6 +128,9 @@ export default function BriefPanel({ limit = 4 }) {
 
   const latest = state.events[0]
   const actor = latest ? memberById(state, latest.actorId) : null
+  // Cause and effect where it happens: once anything changed, the footer counts it instead of echoing the feed.
+  const tally = sessionTally(state)
+  const changed = tally.applied + tally.tasksClosed + tally.days > 0
 
 
   return (
@@ -180,7 +183,18 @@ export default function BriefPanel({ limit = 4 }) {
       )}
 
       <div className="px-5 sm:px-6 py-3.5 bg-surface-2/70 font-mono text-[12px] text-fg-subtle flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        {latest && actor ? (
+        {changed ? (
+          <span className="min-w-0 truncate tabular-nums" aria-live="polite">
+            so far:{' '}
+            <span className="text-fg-muted">
+              {[
+                tally.applied > 0 && `${tally.applied} applied`,
+                tally.tasksClosed > 0 && `${tally.tasksClosed} ${tally.tasksClosed === 1 ? 'task' : 'tasks'} closed`,
+                tally.days > 0 && `${tally.days} ${tally.days === 1 ? 'day' : 'days'} passed`,
+              ].filter(Boolean).join(' · ')}
+            </span>
+          </span>
+        ) : latest && actor ? (
           <span key={latest.id} className="rise min-w-0 truncate">
             <span className="text-fg-muted">{actor.name}</span> {latest.action} {latest.target} · {formatRelative(latest.at, now)}
           </span>

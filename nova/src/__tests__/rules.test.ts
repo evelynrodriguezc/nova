@@ -135,19 +135,19 @@ describe('duplicate automations', () => {
 describe('hidden dependencies', () => {
   const state = createSeed(NOW)
   const card = must(deriveInsights(state, NOW).find(i => i.rule === 'hidden-dependency'))
-  const awayFrom = must(state.members.find(m => m.id === 'priya')?.away?.[0]).from
+  const awayFrom = must(state.members.find(m => m.id === 'nina')?.away?.[0]).from
 
   it('fires on a task the board calls healthy, naming the PR and the absence', () => {
     expect(card.title).toBe('Per-tenant quota config looks on track, but waits on #418')
-    expect(card.description).toMatch(/^It has no approval yet, and Priya, its only reviewer, is out /)
-    expect(card.action?.label).toBe('Ask Priya to review')
+    expect(card.description).toMatch(/^It has no approval yet, and Nina, its only reviewer, is out /)
+    expect(card.action?.label).toBe('Ask Nina to review')
     expect(card.action).toMatchObject({ kind: 'request-review', payload: { pullId: 'pr-418', dueAt: awayFrom } })
   })
 
   it('asking for the review creates a real task, and finishing it approves the PR', () => {
     let s = reducer(state, { type: 'insight/apply', insight: card })
     const review = must(s.tasks.find(t => t.reviewOf === 'pr-418'))
-    expect(review).toMatchObject({ assigneeId: 'priya', dueAt: awayFrom, status: 'todo' })
+    expect(review).toMatchObject({ assigneeId: 'nina', dueAt: awayFrom, status: 'todo' })
     expect(s.events[0]?.action).toBe('asked for review')
     s = reducer(s, { type: 'task/complete', id: review.id })
     expect(must(s.pulls.find(p => p.id === 'pr-418')).approved).toBe(true)
@@ -156,7 +156,7 @@ describe('hidden dependencies', () => {
   })
 
   it('stays quiet when the reviewer is around until after the due date', () => {
-    const s = { ...state, members: state.members.map(m => (m.id === 'priya' ? { ...m, away: [] } : m)) }
+    const s = { ...state, members: state.members.map(m => (m.id === 'nina' ? { ...m, away: [] } : m)) }
     expect(deriveInsights(s, NOW).some(i => i.rule === 'hidden-dependency')).toBe(false)
   })
 

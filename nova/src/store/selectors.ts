@@ -194,3 +194,12 @@ export function memberLoad(state: Workspace): Load[] {
     .map(m => ({ member: m, open: open.filter(t => t.assigneeId === m.id) }))
     .sort((a, b) => b.open.length - a.open.length)
 }
+
+/** What changed since the visitor arrived: by them or by autopilot. Shown where they act, in the brief. */
+export function sessionTally(state: Workspace) {
+  return {
+    applied: state.insights.applied.length,
+    tasksClosed: state.events.filter(e => e.session && e.type === 'task' && e.action === 'completed').length,
+    days: Math.round((state.clock?.offsetMs ?? 0) / DAY),
+  }
+}
