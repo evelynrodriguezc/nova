@@ -19,9 +19,9 @@ describe('rules on the seed', () => {
     )
   })
 
-  it('every signal carries evidence, a confidence in range and an applicable action', () => {
+  it('every signal explains itself, with a confidence in range and an applicable action', () => {
     for (const i of insights) {
-      expect(i.evidence.length).toBeGreaterThan(0)
+      expect(i.description.length).toBeGreaterThan(0)
       expect(i.confidence).toBeGreaterThanOrEqual(50)
       expect(i.confidence).toBeLessThanOrEqual(96)
       expect(i.action).toBeTruthy()
@@ -69,7 +69,7 @@ describe('time changes what fires', () => {
       workflows: state.workflows.map(w => (w.id === 'task-triage' ? { ...w, runs: [...hourly, ...w.runs], emptyRuns: hourly.slice(0, 5) } : w)),
     }
     const card = must(deriveInsights(noisy, NOW).find(i => i.rule === 'noisy-workflow'))
-    expect(card.evidence).toContain('5 did nothing')
+    expect(card.description).toContain('5 of them changed nothing')
     expect(deriveInsights(noisy, NOW + 2 * DAY).some(i => i.rule === 'noisy-workflow')).toBe(false)
   })
 
@@ -113,7 +113,8 @@ describe('duplicate automations', () => {
 
   it('names the wasted one as the duplicate and prices it', () => {
     expect(card.title).toBe('Escalation Alerts duplicates Task Triage')
-    expect(card.evidence).toEqual(['same trigger', '10/12 runs did nothing', '$38/mo'])
+    expect(card.description).toContain('10 of 12')
+    expect(card.description).toContain('$38 a month')
     expect(actionOf(card, 'pause-workflow').payload).toEqual({ workflowId: 'escalation-alerts', reason: 'duplicate' })
   })
 
@@ -138,8 +139,8 @@ describe('hidden dependencies', () => {
 
   it('fires on a task the board calls healthy, naming the PR and the absence', () => {
     expect(card.title).toBe('Per-tenant quota config looks on track, but waits on #418')
-    expect(card.evidence[0]).toBe('on track on the board')
-    expect(card.evidence[1]).toBe('#418 not approved')
+    expect(card.description).toContain('PR #418 (per-tenant quota store) has no approval yet')
+    expect(card.action?.label).toBe('Ask Priya to review')
     expect(card.action).toMatchObject({ kind: 'request-review', payload: { pullId: 'pr-418', dueAt: awayFrom } })
   })
 
@@ -183,7 +184,7 @@ describe('waiting pull requests (external data)', () => {
     const out = deriveInsights(createSeed(NOW), NOW, external).filter(i => i.rule === 'waiting-pr')
     expect(out).toHaveLength(1)
     expect(out[0]?.title).toBe('2 pull requests waiting on nova')
-    expect(out[0]?.evidence).toContain('dependabot')
+    expect(out[0]?.description).toContain('All from Dependabot')
     expect(actionOf(out[0], 'open-link').kind).toBe('open-link')
   })
 

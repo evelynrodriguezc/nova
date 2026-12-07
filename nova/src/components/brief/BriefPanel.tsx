@@ -56,21 +56,19 @@ function InsightRow({ insight, index, open, onOpen, leaving, nudge, onApply, onD
           <button
             onClick={onOpen}
             aria-expanded={open}
-            className="w-full text-left grid grid-cols-[1fr_auto] gap-x-5 items-start px-4 sm:px-5 pt-3 pb-2.5 sm:pt-4 sm:pb-3 group rounded-2xl transition-colors duration-200 hover:bg-surface-2 aria-expanded:bg-surface-2"
+            className="w-full text-left block px-4 sm:px-5 pt-3 pb-2.5 sm:pt-4 sm:pb-3 group rounded-2xl transition-colors duration-200 hover:bg-surface-2 aria-expanded:bg-surface-2"
           >
-            <div className="min-w-0">
-              <p className="text-[12px] font-medium text-fg-subtle uppercase tracking-[0.08em]">{insight.category}</p>
-              <p className="voice text-[18px] sm:text-[21px] leading-[1.2] text-fg mt-0.5 transition-colors duration-200 group-hover:text-accent-fg">{insight.title}</p>
-            </div>
-            <span className="num text-[26px] sm:text-[30px] text-fg-subtle pt-1.5 sm:pt-2" title="confidence">
-              <RollingNumber value={insight.confidence} /><span className="text-[14px]">%</span>
-            </span>
+            {/* Confidence is evidence, not the headline: it sits small beside the category. Only the open signal gets display type. */}
+            <p className="text-[12px] font-medium text-fg-subtle uppercase tracking-[0.08em]">
+              {insight.category}
+              <span className="normal-case tracking-normal font-mono font-normal tabular-nums" title="confidence"> · {insight.confidence}%</span>
+            </p>
+            <p className={`leading-[1.25] text-fg mt-0.5 transition-colors duration-200 group-hover:text-accent-fg ${open ? 'voice text-[19px] sm:text-[21px]' : 'text-[15px] sm:text-[16px] font-medium'}`}>{insight.title}</p>
           </button>
           <div className="expand" data-open={open ? 'true' : 'false'} inert={!open}>
             <div>
               <div className="px-4 sm:px-5 pb-4 sm:pb-5 pt-1">
                 <p className="text-[14px] text-fg-muted leading-relaxed">{insight.description}</p>
-                <p className="font-mono text-[12px] text-fg-subtle mt-2">{insight.evidence.join(' · ')}</p>
                 <div className="flex items-center gap-2.5 mt-4">
                   {insight.action && (
                     <button onClick={() => onApply(insight)} data-on={nudge ? 'true' : 'false'}

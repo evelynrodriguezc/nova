@@ -37,10 +37,7 @@ export default function Hero() {
             Reads tasks, code, calendars and automations together. {numberWord(RULE_COUNT)} plain rules, no AI model.
           </p>
           <p className="hidden sm:block text-[15px] text-fg-muted leading-relaxed max-w-md mt-8">
-            Nova looks at your team&rsquo;s tasks, code, calendars and automations together, and spots what&rsquo;s about to go wrong before anyone else does.
-          </p>
-          <p className="hidden sm:block text-[15px] text-fg-muted leading-relaxed max-w-md mt-3">
-            No AI model behind it. {numberWord(RULE_COUNT)} plain rules you can read, all running on this page.
+            Nova reads your team&rsquo;s tasks, code, calendars and automations together and spots what&rsquo;s about to go wrong. No AI model: {numberWord(RULE_COUNT).toLowerCase()} plain rules, all running on this page.
           </p>
 
           <p className="lg:hidden text-[13px] text-fg-subtle mt-3 sm:mt-8">
