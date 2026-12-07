@@ -23,7 +23,7 @@ function TrendLine({ data, width = 520, height = 140 }: { data: number[]; width?
 
   // The box stretches to its container's height per breakpoint; strokes and the end dot keep their size.
   return (
-    <div className="relative h-[100px] sm:h-[170px] lg:h-[304px]"
+    <div className="relative h-[100px] sm:h-[170px] lg:h-[296px]"
       style={{ clipPath: drawn ? 'inset(-4px)' : 'inset(-4px 100% -4px -4px)', transition: 'clip-path 1.6s cubic-bezier(0.4,0,0.2,1)' }}>
       <svg width="100%" height="100%" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" fill="none" style={{ display: 'block' }} aria-hidden="true">
         <path d={area} fill="var(--accent-fg)" fillOpacity="0.08" />
@@ -60,7 +60,7 @@ export default function AIInsights() {
               meta={<span className="lg:hidden">{insights.length} firing now</span>}
             />
             <p className="font-mono text-[12px] text-fg-subtle">{formatDateRange(w.from, w.to)}</p>
-            <p className="voice text-[30px] sm:text-[36px] leading-[1.15] text-fg mt-3 max-w-lg">
+            <p className="voice text-[22px] sm:text-[24px] leading-[1.25] text-fg mt-2 max-w-lg">
               {w.doneThisWeek} {w.doneThisWeek === 1 ? 'task' : 'tasks'} closed this week, {sign}{w.change}% on last.
               {w.topProject ? ` ${w.topProject.name} moved the most.` : ''}
             </p>
@@ -76,24 +76,24 @@ export default function AIInsights() {
           </div>
 
           <div className="self-start">
-            <p className="hidden lg:flex justify-between px-4 pb-3 font-mono text-[12px] text-fg-subtle">
+            <p className="hidden lg:flex justify-between px-1 pb-3 font-mono text-[12px] text-fg-subtle">
               <span>{numberWord(RULE_COUNT).toLowerCase()} rules</span>
               <span className={insights.length > 0 ? 'text-accent-fg' : ''}>{insights.length} firing now</span>
             </p>
-            <ol className="bg-surface-2 rounded-[28px] p-2 space-y-1.5">
+            <ol className="border-t border-line">
               {RULES.map((r, i) => {
                 const n = firedByRule[r.id] ?? 0
                 const open = openRule === r.id
                 return (
-                  <li key={r.id} className="rounded-[20px] bg-surface/55 dark:bg-surface/70 transition-colors duration-200 hover:bg-surface">
+                  <li key={r.id} className="border-b border-line">
                     {/* Mobile: tap a rule to read how it decides. Desktop: always open. */}
                     <button
                       type="button"
                       onClick={() => setOpenRule(open ? null : r.id)}
                       aria-expanded={open}
-                      className="w-full text-left grid grid-cols-[36px_1fr_auto] sm:grid-cols-[44px_1fr_auto] gap-x-3 px-4 pt-3.5 sm:pt-4 pb-3.5 lg:pb-0 lg:pointer-events-none"
+                      className="w-full text-left grid grid-cols-[28px_1fr_auto] gap-x-3 px-1 pt-3.5 sm:pt-4 pb-3.5 lg:pb-0 lg:pointer-events-none"
                     >
-                      <span className="num text-[22px] sm:text-[26px] text-fg-subtle/60">0{i + 1}</span>
+                      <span className="font-mono text-[12px] text-fg-subtle pt-1">0{i + 1}</span>
                       <span className="text-[15px] font-medium text-fg flex items-center gap-2 min-w-0">
                         <span className="truncate">{r.name}</span>
                         <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true" className={`lg:hidden shrink-0 text-fg-subtle transition-transform duration-200 ${open ? 'rotate-90' : ''}`}>
@@ -106,7 +106,7 @@ export default function AIInsights() {
                     </button>
                     <div className="expand" data-open={open ? 'true' : 'lg'}>
                       <div>
-                        <p className="text-[14px] text-fg-muted leading-relaxed pl-[64px] sm:pl-[72px] pr-4 pb-4 lg:-mt-0.5">{r.description}</p>
+                        <p className="text-[14px] text-fg-muted leading-relaxed pl-[44px] pr-1 pb-4 lg:-mt-0.5">{r.description}</p>
                       </div>
                     </div>
                   </li>

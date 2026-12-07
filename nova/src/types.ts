@@ -225,7 +225,6 @@ export interface Insight {
   tone: 'muted' | 'warn' | 'accent'
   title: string
   description: string
-  evidence: string[]
   /** Whole percent. */
   confidence: number
   action: InsightAction | null

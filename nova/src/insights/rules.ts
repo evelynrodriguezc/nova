@@ -4,8 +4,8 @@ import type { GithubData, GithubPull, ISODate, Insight, InsightAction, Member, R
 
 /**
  * Nova's "AI" is a deterministic rules engine that runs in the browser over the
- * workspace state. Every insight carries the evidence it fired on, a confidence
- * derived from that evidence, and an action the reducer knows how to apply.
+ * workspace state. Every insight explains what it fired on in plain words, carries a
+ * confidence derived from that, and an action the reducer knows how to apply.
  */
 const ts = (iso: ISODate) => new Date(iso).getTime()
 const DISMISS_FOR = 7 * DAY
@@ -44,7 +44,6 @@ function stalledReviews(state: Workspace, now: number): RawInsight[] {
         tone: 'muted',
         title: `${t.title.replace(/^Design review: /, 'Design review on ')} has stalled`,
         description: `No activity for ${days} days on ${project?.name ?? 'this project'}. ${reviewer ? shortName(reviewer) : 'The reviewer'} has ${queue} open items ahead of it.`,
-        evidence: [`in review ${days}d`, `${queue} items in queue`],
         confidence: clamp(55 + days * 5 + queue * 2, 55, 92),
         action: least
           ? { kind: 'reassign', label: `Reassign to ${shortName(least.member)}`, payload: { taskId: t.id, toId: least.member.id } }
@@ -74,7 +73,6 @@ function overload(state: Workspace): RawInsight[] {
     tone: 'warn',
     title: `${shortName(top.member)} owns ${Math.round(share * 100)}% of open work`,
     description: `${top.open.length} of ${open.length} open tasks sit with one person. ${shortName(least.member)} has ${least.open.length}.`,
-    evidence: [`${top.open.length}/${open.length} open`, `${least.open.length} on lightest`],
     confidence: clamp(Math.round(60 + (share - 0.35) * 120), 60, 95),
     action: { kind: 'rebalance', label: `Move ${moves.length} to ${shortName(least.member)}`, payload: { fromId: top.member.id, moves } },
   }]
@@ -98,7 +96,6 @@ function batchable(state: Workspace): RawInsight[] {
         tone: 'accent',
         title: `${list.length} ${tag} tasks ready to batch`,
         description: `${titles.join(', ')}${list.length > 3 ? ` and ${list.length - 3} more` : ''}. One session saves about ${saved} minutes.`,
-        evidence: [`${list.length} tasks tagged ${tag}`],
         confidence: clamp(80 + list.length * 3, 80, 96),
         action: { kind: 'batch', label: 'Batch into one session', payload: { tag, taskIds: list.map(t => t.id) } },
       }
@@ -122,7 +119,6 @@ function deadlineRisk(state: Workspace, now: number): RawInsight[] {
 function projectDeadlines(state: Workspace, now: number, projectId: string, list: Dated[]): RawInsight {
   const project = state.projects.find(p => p.id === projectId)
   const overdue = list.filter(t => ts(t.dueAt) < now).length
-  const soon = list.length - overdue
   const worst = Math.max(...list.map(t => (now - ts(t.dueAt)) / 3_600_000))
   return {
     rule: 'deadline-risk',
@@ -132,8 +128,8 @@ function projectDeadlines(state: Workspace, now: number, projectId: string, list
     title: overdue === list.length
       ? `${list.length} tasks on ${project?.name ?? 'a project'} are overdue`
       : `${list.length} tasks on ${project?.name ?? 'a project'} are due within 48h`,
-    description: `${list.slice(0, 3).map(t => t.title).join(', ')}${list.length > 3 ? ` and ${list.length - 3} more` : ''}.`,
-    evidence: [...(overdue ? [`${overdue} overdue`] : []), ...(soon ? [`${soon} due < 48h`] : [])],
+    // A mixed group says how many are already late; the title only covers the rest.
+    description: `${overdue > 0 && overdue < list.length ? `${overdue} already overdue. ` : ''}${list.slice(0, 3).map(t => t.title).join(', ')}${list.length > 3 ? ` and ${list.length - 3} more` : ''}.`,
     confidence: clamp(75 + list.length * 3 + (worst > 0 ? 10 : 0), 75, 95),
     action: { kind: 'flag', label: `Flag ${list.length} at risk`, payload: { taskIds: list.map(t => t.id) } },
   }
@@ -152,7 +148,6 @@ function singleDeadline(state: Workspace, now: number, list: Dated[]): RawInsigh
         tone: 'warn',
         title: overdue ? `${t.title} is overdue` : `${t.title} is due in ${hoursLeft < 24 ? `${hoursLeft}h` : `${Math.round(hoursLeft / 24)}d`}`,
         description: `Still ${t.status === 'todo' ? 'unstarted' : t.status.replace('-', ' ')} with ${owner ? shortName(owner) : 'the owner'} on ${project?.name ?? 'the project'}.`,
-        evidence: [overdue ? `${-hoursLeft}h overdue` : `${hoursLeft}h left`, t.status],
         confidence: clamp(70 + (overdue ? 20 : Math.round((48 - hoursLeft) / 4)), 70, 95),
         action: { kind: 'flag', label: 'Flag at risk', payload: { taskId: t.id } },
       }
@@ -177,7 +172,6 @@ function hiddenDependencies(state: Workspace, now: number): RawInsight[] {
       if (!reviewer || !out) return []
       const leavesLater = ts(out.from) > now
       const first = reviewer.name.split(' ')[0] ?? reviewer.name
-      const project = state.projects.find(p => p.id === t.projectId)
       // A real pull request names its repo; the sample one lives in the team's only repo.
       const pr = pull.url ? `${pull.repo}#${pull.number}` : `#${pull.number}`
       return [{
@@ -186,11 +180,10 @@ function hiddenDependencies(state: Workspace, now: number): RawInsight[] {
         category: 'Dependency',
         tone: 'warn',
         title: `${t.title} looks on track, but waits on ${pr}`,
-        description: `${project?.name ?? 'The project'} reads on track. But PR ${pr} (${pull.title}) has no approval, and ${first}, its only reviewer, is out ${formatDate(out.from)} to ${formatDate(out.to)}. The task is due ${formatDate(t.dueAt)}.`,
-        evidence: ['on track on the board', `${pr} not approved`, `${first} out from ${formatDate(out.from)}`],
+        description: `PR ${pr} (${pull.title}) has no approval yet. ${first}, its only reviewer, is out ${formatDate(out.from)} to ${formatDate(out.to)}, and the task is due ${formatDate(t.dueAt)}.`,
         confidence: clamp(Math.round(75 + (due - Math.max(now, ts(out.from))) / DAY * 4), 75, 94),
         action: (leavesLater
-          ? { kind: 'request-review', label: `Ask ${shortName(reviewer)} to review before ${formatDate(out.from)}`, payload: { pullId: pull.id, taskId: t.id, dueAt: out.from } }
+          ? { kind: 'request-review', label: `Ask ${first} to review`, payload: { pullId: pull.id, taskId: t.id, dueAt: out.from } }
           : { kind: 'flag', label: 'Flag at risk', payload: { taskId: t.id } }) satisfies InsightAction,
       }]
     })
@@ -216,7 +209,6 @@ function duplicateWorkflows(state: Workspace, now: number): RawInsight[] {
       tone: 'warn',
       title: `${dup.w.name} duplicates ${keep.w.name}`,
       description: `Both fire on the same trigger. ${dup.emptyWeek} of ${dup.runsWeek} ${dup.w.name} runs this week changed nothing because ${keep.w.name} got there first. About ${dollars(dup.perMonth)} a month in API credits.`,
-      evidence: ['same trigger', `${dup.emptyWeek}/${dup.runsWeek} runs did nothing`, `${dollars(dup.perMonth)}/mo`],
       confidence: clamp(Math.round(65 + dup.emptyShare * 30), 65, 95),
       action: { kind: 'pause-workflow', label: `Pause ${dup.w.name}`, payload: { workflowId: dup.w.id, reason: 'duplicate' } },
     }])
@@ -240,7 +232,6 @@ function noisyWorkflows(state: Workspace, now: number): RawInsight[] {
       description: emptyDay > 0
         ? `${lastDay} interruptions in 24 hours, ${emptyDay} of them changed nothing. About ${dollars(waste.perMonth)} a month in API credits.`
         : `${lastDay} interruptions in 24 hours from one automation.`,
-      evidence: [`${lastDay} runs / 24h`, ...(emptyDay > 0 ? [`${emptyDay} did nothing`] : [])],
       confidence: clamp(60 + lastDay * 3 + emptyDay * 2, 60, 92),
       action: { kind: 'pause-workflow', label: 'Pause workflow', payload: { workflowId: w.id } },
     }))
@@ -263,7 +254,6 @@ function waitingPulls(external: GithubData | null, now: number): RawInsight[] {
         tone: 'muted',
         title: `${list.length} pull ${list.length === 1 ? 'request' : 'requests'} waiting on ${repo}`,
         description: `${bots ? 'All from Dependabot. ' : ''}The oldest has been open ${days} days. Live from github.com/${external.user}.`,
-        evidence: [`${list.length} open`, `oldest ${days}d`, bots ? 'dependabot' : 'human'],
         confidence: clamp(50 + Math.min(days, 60) / 2 + list.length * 3, 50, 90),
         action: { kind: 'open-link', label: 'Review on GitHub', payload: { url: list[0]?.url, target: `${list.length} PRs on ${repo}` } },
       }
