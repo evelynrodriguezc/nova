@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { createSeed } from '../store/seed'
 import { deriveInsights, RULES } from '../insights/rules'
 import { reducer } from '../store/reducer'
@@ -43,7 +43,10 @@ describe('rules on the seed', () => {
   it('dismissed signals stay quiet for seven days, then return', () => {
     // A stalled review only gets worse with time, so it is still there to come back.
     const first = must(insights.find(i => i.rule === 'stalled-review'))
+    // The reducer stamps the dismissal with the real clock; pin it to the test's NOW.
+    vi.useFakeTimers({ now: NOW, toFake: ['Date'] })
     const s = reducer(state, { type: 'insight/dismiss', key: first.key })
+    vi.useRealTimers()
     expect(deriveInsights(s, NOW).find(i => i.key === first.key)).toBeUndefined()
     expect(deriveInsights(s, NOW + 8 * DAY).find(i => i.key === first.key)).toBeDefined()
   })

@@ -13,6 +13,7 @@ Nova looks at a team's tasks, code, calendars and automations together, and spot
 - **Today's brief.** A rules engine runs over the workspace in your browser and lists what is at risk, with the evidence it fired on, a whole-percent confidence and one action that actually changes state. The four strongest show first; the rest are one click away. Several deadlines on one project become one card.
 - **Autopilot.** Left alone, Nova applies the strongest signal every few seconds, lets a day pass when the brief is clear, and stops after three simulated days. Any click or key hands control back to you.
 - **Live GitHub.** The activity feed and one rule read the public GitHub API: real pushes, real pull requests waiting for review. Type any username under the brief and press **Try yours**, or open `nova.evelynr.dev?gh=vercel`, and Nova reads that account instead. Requests go through a small read-only proxy ([`nova/api/github.ts`](nova/api/github.ts)) with one fine-grained token and a 15-minute CDN cache.
+- **Live Linear.** The tasks are read from a demo Linear workspace through a second read-only proxy ([`nova/api/linear.ts`](nova/api/linear.ts)): one fixed GraphQL query, a read-only key, the same 15-minute cache. One issue links a real pull request in [`nova-demo-api`](https://github.com/evelynrodriguezc/nova-demo-api/pull/1); the proxy asks GitHub whether it is still open, and the hidden-dependency rule fires on that. Merge it and the signal goes away. What stays sample: the people (an `Owner` label group maps each issue to a teammate), their calendars, the automations. Dates are replayed: the latest change in Linear is placed at now and every gap is kept, so the demo never goes stale. If Linear is down, the same board loads from [`sample-board.ts`](nova/src/store/sample-board.ts), which [`scripts/seed-linear.ts`](nova/scripts/seed-linear.ts) also writes into Linear.
 - **Time.** Press `d` or `+1 day` and the whole workspace ages honestly: stalled reviews get worse, deadlines pass, noisy automations go quiet, dismissals expire.
 - **⌘K.** One palette for everything on the page. Empty, it offers six things: the three strongest signals, a day passing, another GitHub account, the theme. Type and it finds the rest: dismiss a signal, finish a task, pause an automation, jump to a section, or `gh <username>`. A native `<dialog>` and an ARIA combobox, no library.
 - **Receipts.** Every action shows what it changed, computed from the same selectors the page renders: `Reassigned · signals 5→4 · Marcus 6→5 · 1 event`.
@@ -49,6 +50,7 @@ nova/src
   store/        seed, reducer, selectors, storage, WorkspaceProvider, receipt
   insights/     rules.ts — the eight rules
   github/       read-only client for the public GitHub API
+  linear/       demo Linear board: payload in, replayed board out
   command/      ⌘K palette: commands.ts (pure, tested) and the dialog
   components/   brief, sections, layout, ui
   theme/        ThemeProvider, useTheme
@@ -63,7 +65,7 @@ pnpm dev        # http://localhost:5173
 pnpm build      # production build to nova/dist
 pnpm lint
 pnpm typecheck  # tsc --noEmit, strict
-pnpm test       # 55 Vitest tests: rules, reducer, selectors, palette, GitHub proxy
+pnpm test       # 74 Vitest tests: rules, reducer, selectors, palette, both proxies, Linear mapping
 ```
 
 The rules, the reducer and the selectors are pure functions, so they are tested without a DOM: [`nova/src/__tests__`](nova/src/__tests__).
@@ -72,6 +74,6 @@ Keys on the page: `⌘K` / `Ctrl K` opens the palette, `a` applies the top signa
 
 ## Not built, on purpose
 
-Accounts, a database, a real LLM, integrations beyond public GitHub reads (Slack, Linear and Notion need OAuth and a backend), drag and drop. The only server code is the read-only GitHub proxy. The point is data flowing end to end in the browser, with nothing faked. Running cost: $0.
+Accounts, a database, a real LLM, connecting your own Linear or Slack (that needs OAuth, token storage and a backend; nobody should connect a work account to a portfolio), writing back to Linear, drag and drop. The only server code is two read-only proxies. The point is data flowing end to end in the browser, with every stand-in labelled. Running cost: $0.
 
 Design and code by Evelyn Rodríguez, December 2026.

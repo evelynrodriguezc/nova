@@ -1,23 +1,18 @@
 import { HOUR, DAY } from '../lib/format'
-import type { Member, Project, Pull, Task, TaskStatus, Workflow, Workspace, WorkspaceEvent } from '../types'
-
-/** [project, title, assignee, status, points, tags, dueInDays, completedDaysAgo | updatedDaysAgo] */
-type Row = [string, string, string, TaskStatus, number, string[], number | null, number]
+import type { Board, Member, Project, Pull, Task, Workflow, Workspace, WorkspaceEvent } from '../types'
+import { PULL_AUTHOR, PULL_REVIEWER, SAMPLE_BOARD } from './sample-board'
 
 /**
- * Deterministic demo workspace. Timestamps are relative to `now` so the data
- * reads as recent on first load and ages honestly afterwards.
- *
- * Two problems are planted on purpose so the insight rules have something to
- * find immediately: a design review stalled for 4 days on an overloaded
- * reviewer, three batchable writing tasks, a migration task due tomorrow, and
- * two automations that answer the same trigger (one of them mostly wasted),
- * and a task that looks on track but waits on a pull request whose only
- * reviewer is about to be out.
+ * Deterministic demo workspace. Tasks come from a board (the sample one, or the
+ * demo Linear workspace); people, automations and calendars are sample data.
+ * Board times are relative, so the data reads as recent on first load and ages
+ * honestly afterwards. The problems planted on the board are listed in
+ * sample-board.ts; the automations add two that answer the same trigger, one
+ * of them mostly wasted.
  */
 export const SEED_VERSION = 3
 
-export function createSeed(now: number = Date.now()): Workspace {
+export function createSeed(now: number = Date.now(), board: Board = SAMPLE_BOARD): Workspace {
   const ago = (hours: number) => new Date(now - hours * HOUR).toISOString()
   const daysAgo = (d: number) => ago(d * 24)
   const inDays = (d: number) => new Date(now + d * DAY).toISOString()
@@ -31,77 +26,42 @@ export function createSeed(now: number = Date.now()): Workspace {
     { id: 'ana', name: 'Ana Costa', initials: 'AC', role: 'Engineering', tone: 'danger', status: 'offline' },
   ]
 
-  const projects: Project[] = [
-    { id: 'aurora', name: 'Aurora Rebrand', tone: 'accent', createdAt: daysAgo(30) },
-    { id: 'notion', name: 'Confluence → Notion', tone: 'warn', createdAt: daysAgo(21) },
-    { id: 'ratelimit', name: 'API Rate Limiting', tone: 'ok', createdAt: daysAgo(14) },
-    { id: 'deck', name: 'Q1 Investor Deck', tone: 'accent', createdAt: daysAgo(40) },
-  ]
+  // Projects are as old as their oldest task, plus a little setup time.
+  const projects: Project[] = board.projects.map(p => {
+    const oldest = Math.max(0, ...board.tasks.filter(t => t.projectId === p.id).map(t => t.ageDays))
+    return { ...p, createdAt: daysAgo(oldest + 3) }
+  })
 
-  // [project, title, assignee, status, points, tags, dueInDays, completedDaysAgo | updatedDaysAgo]
-  const rows: Row[] = [
-    // Aurora Rebrand — 78% done, one stalled review on Marcus
-    ['aurora', 'Audit current brand usage', 'marcus', 'done', 3, ['design'], null, 12],
-    ['aurora', 'Define new color system', 'marcus', 'done', 5, ['design'], null, 10],
-    ['aurora', 'Typography exploration', 'marcus', 'done', 3, ['design'], null, 9],
-    ['aurora', 'Logo refinement round 2', 'marcus', 'done', 5, ['design'], null, 6],
-    ['aurora', 'Marketing site hero concepts', 'marcus', 'done', 5, ['design'], null, 5],
-    ['aurora', 'Pricing page copy audit', 'sarah', 'done', 2, ['writing'], null, 0.05],
-    ['aurora', 'Component library tokens', 'priya', 'done', 8, ['code'], null, 3],
-    ['aurora', 'Design review: dashboard screens', 'marcus', 'review', 3, ['design'], 3, 4],
-    ['aurora', 'Email template refresh', 'marcus', 'in-progress', 3, ['design'], 5, 1],
-    // Confluence → Notion — 52%, migration due tomorrow
-    ['notion', 'Inventory Confluence spaces', 'tom', 'done', 2, ['ops'], null, 15],
-    ['notion', 'Map page hierarchy', 'tom', 'done', 3, ['ops'], null, 4],
-    ['notion', 'Export engineering wiki', 'priya', 'done', 5, ['ops', 'code'], null, 6],
-    ['notion', 'Migrate engineering wiki', 'priya', 'in-progress', 8, ['ops', 'code'], 0.7, 0.5],
-    ['notion', 'Migrate design docs', 'marcus', 'todo', 5, ['ops'], 6, 2],
-    ['notion', 'Redirect old links', 'ana', 'todo', 3, ['code'], 8, 3],
-    // API Rate Limiting — 34%
-    ['ratelimit', 'Spike: token bucket vs sliding window', 'ana', 'done', 3, ['code'], null, 5],
-    ['ratelimit', 'Rate limit middleware', 'ana', 'done', 8, ['code'], null, 0.2],
-    ['ratelimit', 'Per-tenant quota config', 'ana', 'in-progress', 5, ['code'], 4, 0.2],
-    ['ratelimit', 'Dashboard: usage graphs', 'priya', 'todo', 5, ['code'], 9, 4],
-    ['ratelimit', 'Alerting on 429 spikes', 'priya', 'todo', 3, ['code', 'ops'], 10, 4],
-    ['ratelimit', 'Rate limiting docs', 'tom', 'todo', 2, ['writing'], 12, 4],
-    // Q1 Investor Deck — done
-    ['deck', 'Narrative outline', 'sarah', 'done', 3, ['writing'], null, 20],
-    ['deck', 'Metrics appendix', 'sarah', 'done', 5, ['writing'], null, 17],
-    ['deck', 'Design pass', 'marcus', 'done', 5, ['design'], null, 15],
-    ['deck', 'Board feedback round', 'sarah', 'done', 2, ['writing'], null, 13],
-    // Writing tasks ready to batch (planted)
-    ['aurora', 'Q2 brief', 'sarah', 'todo', 3, ['writing'], 4, 1],
-    ['aurora', 'Release notes 2.4', 'sarah', 'todo', 2, ['writing'], 3, 1],
-    ['notion', 'Team update: migration status', 'sarah', 'todo', 1, ['writing'], 2.5, 1],
-    // Extra Marcus load (planted overload)
-    ['aurora', 'Icon set v2', 'marcus', 'todo', 5, ['design'], 7, 2],
-    ['aurora', 'Illustration style guide', 'marcus', 'todo', 3, ['design'], 9, 2],
-    ['notion', 'Notion template designs', 'marcus', 'todo', 3, ['design'], 11, 3],
-  ]
-
-  const tasks: Task[] = rows.map(([projectId, title, assigneeId, status, points, tags, dueInDays, age], i) => ({
-    id: `t${i + 1}`,
-    projectId,
-    title,
-    assigneeId,
-    status,
-    points,
-    tags,
-    dueAt: dueInDays == null ? null : inDays(dueInDays),
-    updatedAt: daysAgo(age),
-    completedAt: status === 'done' ? daysAgo(age) : null,
-    createdAt: daysAgo(age + 2),
+  const tasks: Task[] = board.tasks.map((t, i) => ({
+    id: t.ref ?? `t${i + 1}`,
+    ...(t.ref ? { ref: t.ref } : {}),
+    ...(t.url ? { url: t.url } : {}),
+    projectId: t.projectId,
+    title: t.title,
+    assigneeId: t.assigneeId,
+    status: t.status,
+    points: t.points,
+    tags: t.tags,
+    dueAt: t.dueInDays == null ? null : inDays(t.dueInDays),
+    updatedAt: daysAgo(t.ageDays),
+    completedAt: t.status === 'done' ? daysAgo(t.ageDays) : null,
+    createdAt: daysAgo(t.ageDays + 2),
     flagged: false,
+    ...(t.blockedBy ? { blockedBy: t.blockedBy } : {}),
   }))
 
-  // Sample pull requests in the team's own (fictional) repo, so the workspace can
-  // reason about code and calendar together. Live GitHub data is separate.
-  const pulls: Pull[] = [
-    { id: 'pr-418', number: 418, repo: 'api', title: 'per-tenant quota store', authorId: 'ana', reviewerId: 'priya', openedAt: daysAgo(1), approved: false },
-  ]
-  // planted: the quota config looks fine on the board, but cannot ship until #418 is approved
-  const quota = tasks.find(t => t.title === 'Per-tenant quota config')
-  if (quota) quota.blockedBy = 'pr-418'
+  // A merged or closed pull request has nothing left to wait for, so it counts as approved.
+  const pulls: Pull[] = board.pulls.map(p => ({
+    id: p.id,
+    number: p.number,
+    repo: p.repo,
+    title: p.title,
+    authorId: PULL_AUTHOR,
+    reviewerId: PULL_REVIEWER,
+    openedAt: daysAgo(p.openedDaysAgo),
+    approved: p.done,
+    ...(p.url ? { url: p.url } : {}),
+  }))
 
   const runsEvery = (hoursApart: number, count: number, startHoursAgo: number) =>
     Array.from({ length: count }, (_, i) => ago(startHoursAgo + i * hoursApart))
@@ -202,5 +162,6 @@ export function createSeed(now: number = Date.now()): Workspace {
     events,
     insights: { dismissed: {}, applied: [] },
     clock: { offsetMs: 0 },
+    ...(board.source === 'sample' ? {} : { board }),
   }
 }

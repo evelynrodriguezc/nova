@@ -30,6 +30,9 @@ export type TaskStatus = 'todo' | 'in-progress' | 'review' | 'done'
 
 export interface Task {
   id: string
+  /** Linear identifier and link, when the task came from Linear. */
+  ref?: string
+  url?: string
   projectId: string
   title: string
   assigneeId: string
@@ -69,7 +72,10 @@ export interface Workflow {
   emptyRuns?: ISODate[]
 }
 
-/** A pull request in the team's own (sample) repo. Live GitHub data is `GithubPull`. */
+/**
+ * A pull request a task depends on. From the sample board it is fictional; from
+ * Linear it is a real one on github.com, with sample people around it.
+ */
 export interface Pull {
   id: string
   number: number
@@ -79,7 +85,52 @@ export interface Pull {
   reviewerId: string
   openedAt: ISODate
   approved: boolean
+  url?: string
   reviewTaskId?: string
+}
+
+// ── Board: where the tasks come from ─────────────────────────────────────────
+
+export interface BoardProject {
+  id: string
+  name: string
+  tone: string
+}
+
+/** A task timed relative to the moment the board was read, so a seed can replay it at any `now`. */
+export interface BoardTask {
+  /** Linear identifier, e.g. "NOV-12". Absent on the sample board. */
+  ref?: string
+  url?: string
+  projectId: string
+  title: string
+  assigneeId: string
+  status: TaskStatus
+  points: number
+  tags: string[]
+  dueInDays: number | null
+  /** Days since the last change: completion for done tasks, creation otherwise. */
+  ageDays: number
+  /** Id of a `BoardPull` this task cannot ship without. */
+  blockedBy?: string
+}
+
+export interface BoardPull {
+  id: string
+  number: number
+  repo: string
+  title: string
+  url?: string
+  openedDaysAgo: number
+  /** Merged or closed upstream; nothing left to wait for. */
+  done: boolean
+}
+
+export interface Board {
+  source: 'sample' | 'linear'
+  projects: BoardProject[]
+  tasks: BoardTask[]
+  pulls: BoardPull[]
 }
 
 export interface WorkspaceEvent {
@@ -113,6 +164,8 @@ export interface Workspace {
   clock: { offsetMs: number }
   /** True once the visitor has acted; an untouched workspace replays fresh. */
   touched?: boolean
+  /** The board this workspace was seeded from; a reset replays it. Absent means the sample board. */
+  board?: Board
 }
 
 // ── Live GitHub ──────────────────────────────────────────────────────────────
@@ -185,6 +238,7 @@ export type RawInsight = Omit<Insight, 'id'>
 
 export type Action = (
   | { type: 'reset' }
+  | { type: 'board/load'; board: Board }
   | { type: 'clock/advance'; ms: number }
   | { type: 'clock/reset' }
   | { type: 'workflow/toggle'; id: string }

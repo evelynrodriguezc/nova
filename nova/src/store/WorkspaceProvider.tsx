@@ -9,11 +9,12 @@ import { deriveInsights } from '../insights/rules'
 import { snapshot, describeDiff } from './receipt'
 import { useToast } from '../components/ui/toast/useToast'
 import { fetchGithub, savedUser, saveUser, reflectUserInUrl, GithubError } from '../github/client'
+import { cachedBoard, fetchBoard } from '../linear/client'
 
 function init(): Workspace {
   const saved = loadWorkspace()
   // A visitor who never acted gets a fresh replay; one who did gets their workspace back.
-  if (!saved || !saved.touched) return createSeed()
+  if (!saved || !saved.touched) return createSeed(Date.now(), cachedBoard() ?? undefined)
   return saved
 }
 
@@ -61,6 +62,17 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     stateRef.current = state
     saveWorkspace(state)
   }, [state])
+
+  // Tasks come from the demo Linear workspace when it answers; the sample board stands in until then.
+  useEffect(() => {
+    let alive = true
+    fetchBoard().then(board => {
+      if (!alive || !board) return
+      if (JSON.stringify(board) === JSON.stringify(stateRef.current.board)) return
+      dispatch({ type: 'board/load', board })
+    })
+    return () => { alive = false }
+  }, [])
 
   const insights = useMemo(() => deriveInsights(state, now, github), [state, now, github])
 
