@@ -13,6 +13,8 @@ function readInitialTheme(): Theme {
 
 function applyTheme(theme: Theme): void {
   document.documentElement.dataset.theme = theme
+  // iPhone Safari paints the notch/status bar with theme-color; keep it on the canvas.
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#fcf7f9' : '#141017')
   try {
     localStorage.setItem(STORAGE_KEY, theme)
   } catch {

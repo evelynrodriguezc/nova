@@ -12,7 +12,7 @@ export default function Hero() {
   const rest = n === 0 ? [] : [n === 1 ? 'problem' : 'problems', 'your', 'team', 'hasn’t', 'noticed', 'yet.']
 
   return (
-    <section id="brief" className="pt-24 sm:pt-36 pb-10 sm:pb-24 px-5 sm:px-6">
+    <section id="brief" className="pt-[calc(6rem+env(safe-area-inset-top))] sm:pt-[calc(9rem+env(safe-area-inset-top))] pb-10 sm:pb-24 px-5 sm:px-6">
       {/* Phones: copy, brief, then "Try yours". Desktop: copy and "Try yours" share the left column, the brief spans the right. */}
       <div className="max-w-6xl mx-auto grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:grid-rows-[auto_1fr] gap-x-16 gap-y-8 items-start">
         <div className="pt-2 lg:col-start-1 lg:row-start-1">

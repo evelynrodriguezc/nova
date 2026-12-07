@@ -78,7 +78,9 @@
 }
 
 @layer base {
-  html { scroll-behavior: smooth; }
+  /* No rubber-band at the edges: on macOS it drags the fixed navbar down and opens a blank gap above it. */
+  html, body { overscroll-behavior-y: none; }
+  html { scroll-behavior: smooth; background-color: var(--canvas); }
 
   body {
     font-family: var(--font-sans);

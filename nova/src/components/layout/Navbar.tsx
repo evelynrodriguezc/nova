@@ -120,7 +120,7 @@ export default function Navbar() {
   const [open, setOpen] = useState(false)
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 bg-canvas/75 backdrop-blur-xl">
+    <header className="fixed top-0 left-0 right-0 z-50 bg-canvas/75 backdrop-blur-xl pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
       <div className="max-w-6xl mx-auto px-5 sm:px-6 h-[56px] flex items-center justify-between md:grid md:grid-cols-[1fr_auto_1fr] md:gap-8">
 
         <a href="#top" className="flex items-center gap-2.5">

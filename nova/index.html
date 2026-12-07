@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Nova · the problems your team hasn’t noticed yet</title>
     <meta name="description" content="Nova reads a demo team’s tasks live from Linear and code live from GitHub, and spots what’s about to go wrong. Eight plain rules, no AI model. A portfolio project by Evelyn R." />
     <meta name="theme-color" content="#141017" />
@@ -29,6 +29,8 @@
           if (saved === 'light' || saved === 'dark') theme = saved;
         } catch (e) { /* storage unavailable */ }
         document.documentElement.dataset.theme = theme;
+        // iPhone Safari paints the notch/status bar with theme-color; match the canvas.
+        document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#fcf7f9' : '#141017';
       })();
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
