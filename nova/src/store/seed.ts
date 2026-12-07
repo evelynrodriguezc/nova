@@ -89,7 +89,7 @@ export function createSeed(now: number = Date.now(), board: Board = SAMPLE_BOARD
       desc: 'When a high-priority issue is created in Linear, assign it and notify the team lead.',
       steps: [
         { label: 'Issue created', tone: 'warn' },
-        { label: 'AI classify', tone: 'neutral' },
+        { label: 'Classify', tone: 'neutral' },
         { label: 'Assign + notify', tone: 'accent' },
       ],
       trigger: 'linear:issue.created:high',
@@ -104,10 +104,10 @@ export function createSeed(now: number = Date.now(), board: Board = SAMPLE_BOARD
       // assigns first, so most of these runs find nothing left to do.
       id: 'escalation-alerts',
       name: 'Escalation Alerts',
-      desc: 'When a high-priority issue lands in Linear, enrich it with AI and ping the team lead.',
+      desc: 'When a high-priority issue lands in Linear, add context and ping the team lead.',
       steps: [
         { label: 'Issue created', tone: 'warn' },
-        { label: 'AI enrich', tone: 'neutral' },
+        { label: 'Enrich', tone: 'neutral' },
         { label: 'Ping lead', tone: 'accent' },
       ],
       trigger: 'linear:issue.created:high',
