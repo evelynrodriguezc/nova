@@ -16,11 +16,11 @@ export default function Hero() {
       {/* Phones: copy, brief, then "Try yours". Desktop: copy and "Try yours" share the left column, the brief spans the right. */}
       <div className="max-w-6xl mx-auto grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:grid-rows-[auto_1fr] gap-x-16 gap-y-8 items-start">
         <div className="pt-2 lg:col-start-1 lg:row-start-1">
-          {/* Who made it, quietly above the headline: the mark alone on phones, the mark and name on desktop. */}
+          {/* Who made it, quietly above the headline: mark and name everywhere, the role on desktop. */}
           <a href="https://github.com/evelynrodriguezc" target="_blank" rel="noreferrer" aria-label="Evelyn R., software engineer, on GitHub" title="Evelyn R., software engineer"
             className="hit group inline-flex items-center gap-2 mb-4 sm:mb-6 text-[13px] text-fg-subtle hover:text-fg transition-colors duration-200">
             <span className="inline-flex [&_svg]:size-[14px] lg:[&_svg]:size-[18px]"><GithubMark size={18} /></span>
-            <span className="hidden lg:inline group-hover:text-fg">Evelyn R. &middot; software engineer</span>
+            <span className="group-hover:text-fg">Evelyn R.<span className="hidden lg:inline"> &middot; software engineer</span></span>
           </a>
           <h1 className="font-display text-[44px] sm:text-[58px] lg:text-[64px] font-semibold tracking-[-0.025em] leading-[0.98] text-fg">
             {n === 0 ? (

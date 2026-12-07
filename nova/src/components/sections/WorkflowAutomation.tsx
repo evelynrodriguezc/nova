@@ -83,8 +83,9 @@ export default function WorkflowAutomation() {
         <div className="max-sm:hidden mt-4 bg-surface-2 rounded-[28px] px-5 sm:px-6 py-4 sm:py-5 flex flex-wrap items-center gap-x-6 sm:gap-x-8 gap-y-2.5">
           <p className="text-[13px] text-fg-subtle mr-auto">Connections</p>
           <Connection name="GitHub" on={Boolean(github)} detail={github ? `read-only · ${github.pulls.length} open PRs · ${formatRelative(new Date(github.fetchedAt).toISOString())}` : 'offline'} href={github ? `https://github.com/${github.user}` : undefined} />
+          <Connection name="Linear" on={state.board?.source === 'linear'} detail={state.board?.source === 'linear' ? 'read-only · demo workspace' : 'offline'} />
           {/* Private tools need OAuth and a backend; listed together so they wrap as one. */}
-          <Connection name="Slack · Linear · Notion" />
+          <Connection name="Slack · Notion" />
         </div>
       </div>
     </section>

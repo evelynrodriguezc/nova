@@ -63,7 +63,7 @@ function InsightRow({ insight, index, open, onOpen, leaving, nudge, onApply, onD
             {/* The rule's own name, as in "How Nova decides", with its confidence beside it. Phones show it on the open signal only; closed ones are just their title. */}
             <p className={`text-[12px] text-fg-subtle ${open ? '' : 'hidden sm:block'}`}>
               {RULES.find(r => r.id === insight.rule)?.name ?? insight.category}
-              <span className="font-mono tabular-nums" title="confidence"> · {insight.confidence}%</span>
+              <span className="font-mono tabular-nums" title="How sure the rule is, from how strong its evidence is"> · {insight.confidence}% sure</span>
             </p>
             <p className={`leading-[1.25] text-fg mt-0.5 transition-colors duration-200 group-hover:text-accent-fg ${open ? 'voice text-[17px] sm:text-[21px]' : 'text-[15px] sm:text-[16px] font-medium'}`}>{insight.title}</p>
           </button>
