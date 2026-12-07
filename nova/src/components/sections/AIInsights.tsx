@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import SectionHeader from '../ui/SectionHeader'
 import { useWorkspace } from '../../store/useWorkspace'
 import { weeklySummary, dailySeries } from '../../store/selectors'
@@ -7,8 +7,6 @@ import { RULES, RULE_COUNT } from '../../insights/rules'
 import type { RuleId } from '../../types'
 
 function TrendLine({ data, width = 520, height = 140 }: { data: number[]; width?: number; height?: number }) {
-  const lineRef = useRef<SVGPathElement>(null)
-  const [pathLength, setPathLength] = useState(0)
   const [drawn, setDrawn] = useState(false)
   const max = Math.max(1, ...data)
   const padY = 6
@@ -17,21 +15,23 @@ function TrendLine({ data, width = 520, height = 140 }: { data: number[]; width?
   const area = `${line} L${width} ${height} L0 ${height}Z`
   const [lastX, lastY] = pts[pts.length - 1] ?? [0, 0]
 
+  // Wipe in from the left once, after the first paint.
   useEffect(() => {
-    const el = lineRef.current
-    if (!el) return
-    const frame = requestAnimationFrame(() => { setPathLength(el.getTotalLength()); requestAnimationFrame(() => setDrawn(true)) })
+    const frame = requestAnimationFrame(() => requestAnimationFrame(() => setDrawn(true)))
     return () => cancelAnimationFrame(frame)
-  }, [line])
+  }, [])
 
+  // The box stretches to its container's height per breakpoint; strokes and the end dot keep their size.
   return (
-    <svg width="100%" viewBox={`0 0 ${width} ${height}`} fill="none" style={{ display: 'block' }} aria-hidden="true">
-            <path d={area} fill="var(--accent-fg)" fillOpacity="0.08" />
-      <path ref={lineRef} d={line} stroke="var(--accent-fg)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"
-        strokeDasharray={pathLength || undefined} strokeDashoffset={drawn ? 0 : pathLength}
-        style={{ transition: 'stroke-dashoffset 1.6s cubic-bezier(0.4,0,0.2,1)' }} />
-      <circle cx={lastX.toFixed(1)} cy={lastY.toFixed(1)} r="3" fill="var(--accent-fg)" />
-    </svg>
+    <div className="relative h-[100px] sm:h-[170px] lg:h-[304px]"
+      style={{ clipPath: drawn ? 'inset(-4px)' : 'inset(-4px 100% -4px -4px)', transition: 'clip-path 1.6s cubic-bezier(0.4,0,0.2,1)' }}>
+      <svg width="100%" height="100%" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" fill="none" style={{ display: 'block' }} aria-hidden="true">
+        <path d={area} fill="var(--accent-fg)" fillOpacity="0.08" />
+        <path d={line} stroke="var(--accent-fg)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <span aria-hidden="true" className="absolute w-1.5 h-1.5 rounded-full bg-accent-fg -translate-x-1/2 -translate-y-1/2"
+        style={{ left: `${(lastX / width) * 100}%`, top: `${(lastY / height) * 100}%` }} />
+    </div>
   )
 }
 
