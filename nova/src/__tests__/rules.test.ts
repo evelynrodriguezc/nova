@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { createSeed } from '../store/seed'
-import { deriveInsights, RULES } from '../insights/rules'
+import { deriveInsights, RULES, SOURCES } from '../insights/rules'
 import { reducer } from '../store/reducer'
 import { DAY } from '../lib/format'
 import { totalWaste } from '../store/selectors'
@@ -28,9 +28,10 @@ describe('rules on the seed', () => {
     }
   })
 
-  it('sorts by confidence, highest first', () => {
-    const c = insights.map(i => i.confidence)
-    expect(c).toEqual([...c].sort((a, b) => b - a))
+  it('leads with the signal that crosses the most tools, then sorts by confidence', () => {
+    expect(insights[0]?.rule).toBe('hidden-dependency')
+    const rest = insights.filter(i => SOURCES[i.rule].length === 1).map(i => i.confidence)
+    expect(rest).toEqual([...rest].sort((a, b) => b - a))
   })
 
   it('applying every signal clears the brief', () => {
