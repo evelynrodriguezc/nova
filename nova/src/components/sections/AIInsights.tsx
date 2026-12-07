@@ -43,7 +43,6 @@ export default function AIInsights() {
   const series = dailySeries(completed, now, 7, { cumulative: true })
   const days = Array.from({ length: 7 }, (_, i) => new Date(now - (6 - i) * 86_400_000).toLocaleDateString('en-US', { weekday: 'narrow' }))
   const firedByRule = Object.fromEntries(RULES.map(r => [r.id, insights.filter(i => i.rule === r.id).length]))
-  const sign = w.change >= 0 ? '+' : ''
 
   return (
     <section id="signals" className="py-7 sm:py-24 px-5 sm:px-6">
@@ -61,11 +60,11 @@ export default function AIInsights() {
             />
             <p className="font-mono text-[12px] text-fg-subtle">{formatDateRange(w.from, w.to)}</p>
             <p className="voice text-[22px] sm:text-[24px] leading-[1.25] text-fg mt-2 max-w-lg">
-              {w.doneThisWeek} {w.doneThisWeek === 1 ? 'task' : 'tasks'} closed this week, {sign}{w.change}% on last.
+              {w.doneThisWeek} {w.doneThisWeek === 1 ? 'task' : 'tasks'} closed this week, {w.doneLastWeek} the week before.
               {w.topProject ? ` ${w.topProject.name} moved the most.` : ''}
             </p>
             <p className="font-mono text-[12px] text-fg-muted mt-4">
-              {w.activeWorkflows} active {w.activeWorkflows === 1 ? 'automation' : 'automations'} · {w.runsThisWeek} runs · {w.hoursThisWeek.toFixed(1)}h back · {w.applied} applied
+              {w.activeWorkflows} active {w.activeWorkflows === 1 ? 'automation' : 'automations'} · {w.runsThisWeek} runs · {w.hoursThisWeek.toFixed(1)}h saved · {w.applied} {w.applied === 1 ? 'signal' : 'signals'} applied
             </p>
             <div className="mt-6 sm:mt-10">
               <TrendLine data={series} />

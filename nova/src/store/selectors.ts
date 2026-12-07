@@ -169,9 +169,10 @@ export function weeklySummary(state: Workspace, now: number) {
   const topId = Object.entries(byProject).sort((a, b) => b[1] - a[1])[0]?.[0]
   const top = state.projects.find(p => p.id === topId)
   const runsThisWeek = state.workflows.reduce((n, w) => n + usefulRuns(w).filter(r => inWindow(r, now, 7)).length, 0)
+  const doneLastWeek = state.tasks.filter(t => t.status === 'done' && inWindow(t.completedAt, now, 14) && !inWindow(t.completedAt, now, 7)).length
   return {
     doneThisWeek: done.length,
-    change: s.tasksCompleted.change,
+    doneLastWeek,
     topProject: top ? { ...top, count: byProject[top.id] ?? 0 } : null,
     runsThisWeek,
     hoursThisWeek: s.hoursSaved.thisWeek,
