@@ -3,10 +3,11 @@ import { useWorkspace } from '../../store/useWorkspace'
 import { normalizeUser, shareUrl, DEFAULT_USER } from '../../github/client'
 import { useToast } from '../ui/toast/useToast'
 import PullRequestIcon from '../ui/PullRequestIcon'
+import LinearMark from '../ui/LinearMark'
 
 /** Point Nova at any public GitHub account. Under the hero copy on desktop, under the brief on phones. */
 export default function GithubTry() {
-  const { github, githubUser, githubStatus, setGithubUser } = useWorkspace()
+  const { state, github, githubUser, githubStatus, setGithubUser } = useWorkspace()
   const toast = useToast()
   const [value, setValue] = useState('')
 
@@ -59,6 +60,10 @@ export default function GithubTry() {
         </a>
         {/* Announced: a bad name, a missing user or a rate limit is said, not only coloured. */}
         <span id="gh-status" role="status" className={`shrink-0 ${invalid ? 'text-accent-fg' : 'text-fg-subtle'}`}>· {invalid ? 'not a valid username' : status}</span>
+        {/* The other live source, named once and only when it actually answered. Desktop only: phones keep one line. */}
+        {state.board?.source === 'linear' && (
+          <span className="hidden sm:inline-flex items-center gap-1.5 text-fg-subtle shrink-0">· tasks from <LinearMark size={12} /> Linear</span>
+        )}
         {githubUser !== DEFAULT_USER && githubStatus === 'ok' && (
           <button type="button" onClick={copyLink} className="hit link-draw text-accent-fg shrink-0">copy link</button>
         )}
