@@ -48,17 +48,17 @@ export default function AIInsights() {
   return (
     <section id="signals" className="py-7 sm:py-24 px-5 sm:px-6">
       <div className="max-w-6xl mx-auto">
-        <SectionHeader
-          title="How Nova decides"
-          lede={<>
-            No model. {numberWord(RULE_COUNT)} rules, each showing its evidence.
-            <span className="hidden sm:inline"> I chose rules over an LLM because they are testable, cost nothing to run, and every signal can explain itself.</span>
-          </>}
-          meta={`${insights.length} firing now`}
-        />
-
+        {/* Desktop: two columns from the top. The heading belongs to the left block; the count heads the rules it counts. */}
         <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-x-16 gap-y-10 lg:gap-y-14">
           <div>
+            <SectionHeader
+              title="How Nova decides"
+              lede={<>
+                No model. {numberWord(RULE_COUNT)} rules, each showing its evidence.
+                <span className="hidden sm:inline"> I chose rules over an LLM because they are testable, cost nothing to run, and every signal can explain itself.</span>
+              </>}
+              meta={<span className="lg:hidden">{insights.length} firing now</span>}
+            />
             <p className="font-mono text-[12px] text-fg-subtle">{formatDateRange(w.from, w.to)}</p>
             <p className="voice text-[30px] sm:text-[36px] leading-[1.15] text-fg mt-3 max-w-lg">
               {w.doneThisWeek} {w.doneThisWeek === 1 ? 'task' : 'tasks'} closed this week, {sign}{w.change}% on last.
@@ -75,39 +75,45 @@ export default function AIInsights() {
             </div>
           </div>
 
-          <ol className="bg-surface-2 rounded-[28px] p-2 self-start space-y-1.5">
-            {RULES.map((r, i) => {
-              const n = firedByRule[r.id] ?? 0
-              const open = openRule === r.id
-              return (
-                <li key={r.id} className="rounded-[20px] bg-surface/55 dark:bg-surface/70 transition-colors duration-200 hover:bg-surface">
-                  {/* Mobile: tap a rule to read how it decides. Desktop: always open. */}
-                  <button
-                    type="button"
-                    onClick={() => setOpenRule(open ? null : r.id)}
-                    aria-expanded={open}
-                    className="w-full text-left grid grid-cols-[36px_1fr_auto] sm:grid-cols-[44px_1fr_auto] gap-x-3 px-4 pt-3.5 sm:pt-4 pb-3.5 lg:pb-0 lg:pointer-events-none"
-                  >
-                    <span className="num text-[22px] sm:text-[26px] text-fg-subtle/60">0{i + 1}</span>
-                    <span className="text-[15px] font-medium text-fg flex items-center gap-2 min-w-0">
-                      <span className="truncate">{r.name}</span>
-                      <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true" className={`lg:hidden shrink-0 text-fg-subtle transition-transform duration-200 ${open ? 'rotate-90' : ''}`}>
-                        <path d="M4 2L8 6L4 10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    </span>
-                    <span className={`font-mono text-[12px] tabular-nums pt-1 ${n > 0 ? 'text-accent-fg' : 'text-fg-subtle'}`}>
-                      {n > 0 ? `${n} firing` : 'quiet'}
-                    </span>
-                  </button>
-                  <div className="expand" data-open={open ? 'true' : 'lg'}>
-                    <div>
-                      <p className="text-[14px] text-fg-muted leading-relaxed pl-[64px] sm:pl-[72px] pr-4 pb-4 lg:-mt-0.5">{r.description}</p>
+          <div className="self-start">
+            <p className="hidden lg:flex justify-between px-4 pb-3 font-mono text-[12px] text-fg-subtle">
+              <span>{numberWord(RULE_COUNT).toLowerCase()} rules</span>
+              <span className={insights.length > 0 ? 'text-accent-fg' : ''}>{insights.length} firing now</span>
+            </p>
+            <ol className="bg-surface-2 rounded-[28px] p-2 space-y-1.5">
+              {RULES.map((r, i) => {
+                const n = firedByRule[r.id] ?? 0
+                const open = openRule === r.id
+                return (
+                  <li key={r.id} className="rounded-[20px] bg-surface/55 dark:bg-surface/70 transition-colors duration-200 hover:bg-surface">
+                    {/* Mobile: tap a rule to read how it decides. Desktop: always open. */}
+                    <button
+                      type="button"
+                      onClick={() => setOpenRule(open ? null : r.id)}
+                      aria-expanded={open}
+                      className="w-full text-left grid grid-cols-[36px_1fr_auto] sm:grid-cols-[44px_1fr_auto] gap-x-3 px-4 pt-3.5 sm:pt-4 pb-3.5 lg:pb-0 lg:pointer-events-none"
+                    >
+                      <span className="num text-[22px] sm:text-[26px] text-fg-subtle/60">0{i + 1}</span>
+                      <span className="text-[15px] font-medium text-fg flex items-center gap-2 min-w-0">
+                        <span className="truncate">{r.name}</span>
+                        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true" className={`lg:hidden shrink-0 text-fg-subtle transition-transform duration-200 ${open ? 'rotate-90' : ''}`}>
+                          <path d="M4 2L8 6L4 10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </span>
+                      <span className={`font-mono text-[12px] tabular-nums pt-1 ${n > 0 ? 'text-accent-fg' : 'text-fg-subtle'}`}>
+                        {n > 0 ? `${n} firing` : 'quiet'}
+                      </span>
+                    </button>
+                    <div className="expand" data-open={open ? 'true' : 'lg'}>
+                      <div>
+                        <p className="text-[14px] text-fg-muted leading-relaxed pl-[64px] sm:pl-[72px] pr-4 pb-4 lg:-mt-0.5">{r.description}</p>
+                      </div>
                     </div>
-                  </div>
-                </li>
-              )
-            })}
-          </ol>
+                  </li>
+                )
+              })}
+            </ol>
+          </div>
         </div>
       </div>
     </section>
