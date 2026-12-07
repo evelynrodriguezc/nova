@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import Star from '../ui/Star'
 import RollingNumber from '../ui/RollingNumber'
 import { useWorkspace } from '../../store/useWorkspace'
-import { RULE_COUNT } from '../../insights/rules'
+import { RULE_COUNT, RULES } from '../../insights/rules'
 import { memberById } from '../../store/selectors'
 import { formatClock, formatRelative, DAY } from '../../lib/format'
 import { isGithubUrl } from '../../github/client'
 import type { Action, Insight } from '../../types'
 import { LIMITS } from '../../lib/limits'
+import { openSignal } from './openSignal'
 
 function CheckedAgo({ since }: { since: number }) {
   const [t, setT] = useState(() => Date.now())
@@ -52,15 +53,16 @@ function InsightRow({ insight, index, open, onOpen, leaving, nudge, onApply, onD
   return (
     <li className="row-wrap" data-leaving={leaving ? 'true' : undefined}>
       <div>
-        <div className="rise" style={{ '--i': index + 1 }}>
+        {/* The open signal's surface wraps its text and actions, so it reads as one card. */}
+        <div className={`rise rounded-2xl transition-colors duration-200 ${open ? 'bg-surface-2' : ''}`} style={{ '--i': index + 1 }}>
           <button
             onClick={onOpen}
             aria-expanded={open}
-            className="w-full text-left block px-4 sm:px-5 pt-3 pb-2.5 sm:pt-4 sm:pb-3 group rounded-2xl transition-colors duration-200 hover:bg-surface-2 aria-expanded:bg-surface-2"
+            className={`w-full text-left block px-4 sm:px-5 pt-3 pb-2.5 sm:pt-4 sm:pb-3 group rounded-2xl transition-colors duration-200 ${open ? '' : 'hover:bg-surface-2'}`}
           >
-            {/* Confidence is evidence, not the headline: it sits small beside the category. Only the open signal gets display type. */}
+            {/* The rule's own name, as in "How Nova decides", with its confidence small beside it. Only the open signal gets display type. */}
             <p className="text-[12px] font-medium text-fg-subtle uppercase tracking-[0.08em]">
-              {insight.category}
+              {RULES.find(r => r.id === insight.rule)?.name ?? insight.category}
               <span className="normal-case tracking-normal font-mono font-normal tabular-nums" title="confidence"> · {insight.confidence}%</span>
             </p>
             <p className={`leading-[1.25] text-fg mt-0.5 transition-colors duration-200 group-hover:text-accent-fg ${open ? 'voice text-[19px] sm:text-[21px]' : 'text-[15px] sm:text-[16px] font-medium'}`}>{insight.title}</p>
@@ -72,11 +74,11 @@ function InsightRow({ insight, index, open, onOpen, leaving, nudge, onApply, onD
                 <div className="flex items-center gap-2.5 mt-4">
                   {insight.action && (
                     <button onClick={() => onApply(insight)} data-on={nudge ? 'true' : 'false'}
-                      className="press px-4 py-1.5 rounded-full bg-accent text-white text-[13px] font-semibold shadow-[0_8px_24px_-10px_var(--glow)] hover:bg-accent-hover transition-colors">
+                      className="press hit px-4 py-1.5 rounded-full bg-accent text-white text-[13px] font-semibold shadow-[0_8px_24px_-10px_var(--glow)] hover:bg-accent-hover transition-colors">
                       {insight.action.label}
                     </button>
                   )}
-                  <button onClick={() => onDismiss(insight)} className="press px-4 py-1.5 rounded-full text-[13px] text-fg-muted hover:bg-surface-2 transition-colors">Dismiss</button>
+                  <button onClick={() => onDismiss(insight)} className="press hit px-4 py-1.5 rounded-full text-[13px] text-fg-muted hover:bg-surface-2 transition-colors">Dismiss</button>
                 </div>
               </div>
             </div>
@@ -99,7 +101,7 @@ export default function BriefPanel({ limit = 4 }) {
   const shown = insights.slice(0, showAll ? LIMITS.briefExpanded : limit)
   const hidden = insights.length - Math.min(insights.length, limit)
   const cleared = insights.length === 0 && state.insights.applied.length > 0
-  const openId = open && shown.some(i => i.id === open) ? open : shown[0]?.id
+  const openId = openSignal(open, shown.map(i => i.id))
 
   const nudge = autopilot
 
@@ -140,7 +142,8 @@ export default function BriefPanel({ limit = 4 }) {
           <span className="num text-[16px] text-fg-subtle"><RollingNumber value={insights.length} /></span>
           <button
             onClick={() => setAutopilot(a => !a)}
-            className={`press ml-1 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-medium transition-colors ${autopilot ? 'bg-accent-soft text-accent-fg' : 'bg-surface-2 text-fg-muted hover:text-fg'}`}
+            aria-label={autopilot ? 'Pause autopilot' : 'Resume autopilot'}
+            className={`press hit ml-1 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-medium transition-colors ${autopilot ? 'bg-accent-soft text-accent-fg' : 'bg-surface-2 text-fg-muted hover:text-fg'}`}
             aria-pressed={autopilot}
           >
             <span className={`w-1.5 h-1.5 rounded-full ${autopilot ? 'bg-accent-fg animate-pulse' : 'bg-fg-subtle'}`} />
@@ -149,7 +152,7 @@ export default function BriefPanel({ limit = 4 }) {
         </span>
         <span className="text-[13px] text-fg-subtle flex items-center gap-2 tabular-nums">
           <span>{formatClock(now)}{simulated ? ' · simulated' : ''}</span>
-          <button onClick={() => act({ type: 'clock/advance', ms: DAY }, 'Advanced one day')} className="press px-2.5 py-1 rounded-full bg-surface-2 text-[12px] text-fg-muted hover:text-fg" title="Age the workspace by one day (d)">+1 day</button>
+          <button onClick={() => act({ type: 'clock/advance', ms: DAY }, 'Advanced one day')} className="press hit px-2.5 py-1 rounded-full bg-surface-2 text-[12px] text-fg-muted hover:text-fg" title="Age the workspace by one day (d)">+1 day</button>
           {simulated && <button onClick={() => act({ type: 'clock/reset' }, 'Back to today')} className="press px-2.5 py-1 rounded-full bg-surface-2 text-[12px] text-fg-muted hover:text-fg">today</button>}
         </span>
       </div>
@@ -182,7 +185,7 @@ export default function BriefPanel({ limit = 4 }) {
         ) : <span />}
         <span className="flex items-center gap-3 shrink-0">
           {hidden > 0 && (
-            <button type="button" onClick={() => setShowAll(v => !v)} aria-expanded={showAll} className="link-draw text-fg-muted hover:text-fg">
+            <button type="button" onClick={() => setShowAll(v => !v)} aria-expanded={showAll} className="hit link-draw text-fg-muted hover:text-fg">
               {showAll ? 'show fewer' : `+${hidden} more`}
             </button>
           )}

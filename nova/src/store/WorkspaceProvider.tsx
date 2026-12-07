@@ -11,6 +11,10 @@ import { useToast } from '../components/ui/toast/useToast'
 import { fetchGithub, savedUser, saveUser, reflectUserInUrl, GithubError } from '../github/client'
 import { cachedBoard, fetchBoard } from '../linear/client'
 
+function prefersReducedMotion(): boolean {
+  try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch { return false }
+}
+
 function init(): Workspace {
   const saved = loadWorkspace()
   // A visitor who never acted gets a fresh replay; one who did gets their workspace back.
@@ -28,7 +32,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const now = useNow(60_000, offset)
   const toast = useToast()
   const [lastRun, setLastRun] = useState(() => Date.now())
-  const [autopilot, setAutopilot] = useState(() => !(loadWorkspace()?.touched))
+  // Autopilot moves the page on its own, so it waits for visitors who asked for less motion.
+  const [autopilot, setAutopilot] = useState(() => !(loadWorkspace()?.touched) && !prefersReducedMotion())
   const [autoLeaving, setAutoLeaving] = useState<string | null>(null)
   const [github, setGithub] = useState<GithubData | null>(null)
   const [githubUser, setGithubUserState] = useState(savedUser)

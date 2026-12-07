@@ -106,6 +106,7 @@ function SectionLinks() {
           key={link.href}
           href={link.href}
           ref={el => { refs.current[link.href] = el }}
+          aria-current={active === link.href ? 'location' : undefined}
           className={`relative z-10 px-3 py-1.5 text-[13px] rounded-full transition-colors duration-200 ${active === link.href ? 'text-fg' : 'text-fg-muted hover:text-fg'}`}
         >
           {link.label}

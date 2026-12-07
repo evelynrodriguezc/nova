@@ -73,7 +73,7 @@ export default function WorkflowAutomation() {
           lede="A run that changed nothing counts as waste, not hours saved."
           meta={`${active} of ${state.workflows.length} active · ${totalHours.toFixed(1)}h saved${waste > 0 ? ` · $${waste}/mo wasted` : ''}`}
         />
-        <ul className="bg-surface-2 rounded-[28px] p-2 space-y-1.5">
+        <ul className="space-y-2">
           {state.workflows.map(wf => (
             <Row key={wf.id} wf={wf} now={now} onToggle={() => act({ type: 'workflow/toggle', id: wf.id }, `${wf.name} ${wf.active ? 'paused' : 'enabled'}`)} />
           ))}

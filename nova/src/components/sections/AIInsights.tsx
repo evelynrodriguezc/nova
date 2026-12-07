@@ -100,7 +100,7 @@ export default function AIInsights() {
                           <path d="M4 2L8 6L4 10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                         </svg>
                       </span>
-                      <span className={`font-mono text-[12px] tabular-nums pt-1 ${n > 0 ? 'text-accent-fg' : 'text-fg-subtle'}`}>
+                      <span className={`font-mono text-[12px] tabular-nums pt-1 ${n > 0 ? 'text-fg-muted' : 'text-fg-subtle'}`}>
                         {n > 0 ? `${n} firing` : 'quiet'}
                       </span>
                     </button>
