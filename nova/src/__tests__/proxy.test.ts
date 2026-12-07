@@ -67,3 +67,24 @@ describe('GitHub proxy', () => {
     expect(missing.headers.get('cache-control')).toContain('s-maxage=300')
   })
 })
+
+// Vercel runs api/ as ES modules in Node, file by file: a relative import needs
+// its .js extension, and anything from src/ must be type-only (erased at compile).
+// Both mistakes pass every other test and only fail once deployed.
+describe('serverless functions load in Node', () => {
+  const files = import.meta.glob('../../api/*.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
+
+  it('found the functions', () => {
+    expect(Object.keys(files).length).toBeGreaterThanOrEqual(3)
+  })
+
+  for (const [path, source] of Object.entries(files)) {
+    it(`${path.replace('../../', '')} only uses imports Node can resolve`, () => {
+      for (const [, typeOnly, spec] of source.matchAll(/^import\s+(type\s+)?[^'"]*from\s+'([^']+)'/gm)) {
+        if (!spec?.startsWith('.')) continue
+        if (spec.startsWith('../src/')) expect(typeOnly, `${spec} must be "import type"`).toBeTruthy()
+        else expect(spec, `${spec} needs a .js extension`).toMatch(/\.js$/)
+      }
+    })
+  }
+})

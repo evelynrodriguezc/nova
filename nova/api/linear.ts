@@ -9,14 +9,18 @@
  * Env: LINEAR_API_KEY (personal key, Read only, Nova demo team).
  *      GITHUB_TOKEN (optional; without it, linked pull requests are left out).
  */
-import { PULL_URL_RE, type LinearPayload, type RawIssue, type RawLinkedPull } from '../src/linear/api-types'
-import { CACHE_OK, clientIp, crossSite, overLimit, reply } from './_shared'
+// Node runs these functions as ES modules: relative imports need their .js extension,
+// and from src/ only types may be imported (they vanish at compile time).
+import type { LinearPayload, RawIssue, RawLinkedPull } from '../src/linear/api-types'
+import { CACHE_OK, clientIp, crossSite, overLimit, reply } from './_shared.js'
 
 const LINEAR = 'https://api.linear.app/graphql'
 const TEAM = 'NOV'
 /** Linear's free plan caps a workspace at 250 issues; one page covers the demo. */
 const MAX_ISSUES = 100
 const MAX_PULLS = 3
+/** https://github.com/owner/repo/pull/12, nothing else. */
+const PULL_URL_RE = /^https:\/\/github\.com\/([A-Za-z0-9-]{1,39})\/([A-Za-z0-9._-]{1,100})\/pull\/(\d{1,7})$/
 
 const QUERY = `query Board($team: String!, $first: Int!) {
   team(id: $team) {

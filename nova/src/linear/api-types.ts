@@ -35,6 +35,3 @@ export interface LinearPayload {
   issues: RawIssue[]
   pulls: RawLinkedPull[]
 }
-
-/** https://github.com/owner/repo/pull/12, nothing else. */
-export const PULL_URL_RE = /^https:\/\/github\.com\/([A-Za-z0-9-]{1,39})\/([A-Za-z0-9._-]{1,100})\/pull\/(\d{1,7})$/
