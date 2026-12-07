@@ -64,7 +64,7 @@ export default function AIInsights() {
               {w.topProject ? ` ${w.topProject.name} moved the most.` : ''}
             </p>
             <p className="font-mono text-[12px] text-fg-muted mt-4">
-              {w.activeWorkflows} active {w.activeWorkflows === 1 ? 'automation' : 'automations'} · {w.runsThisWeek} runs · {w.hoursThisWeek.toFixed(1)}h saved · {w.applied} {w.applied === 1 ? 'signal' : 'signals'} applied
+              {w.activeWorkflows} active {w.activeWorkflows === 1 ? 'automation' : 'automations'} · {w.runsThisWeek} runs · {w.hoursThisWeek.toFixed(1)}h saved by automations
             </p>
             <div className="mt-6 sm:mt-10">
               <TrendLine data={series} />

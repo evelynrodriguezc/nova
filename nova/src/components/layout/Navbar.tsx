@@ -11,7 +11,7 @@ function CommandButton() {
       onClick={openCommandPalette}
       aria-label="Open command palette"
       aria-keyshortcuts="Meta+K Control+K"
-      className="press flex items-center gap-2 px-2.5 py-1.5 rounded-full text-fg-muted hover:text-fg hover:bg-surface-2 transition-colors"
+      className="press hit flex items-center justify-center gap-2 min-w-9 h-9 px-2.5 rounded-full text-fg-muted hover:text-fg hover:bg-surface-2 transition-colors"
     >
       <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
         <circle cx="7" cy="7" r="4.75" /><line x1="10.5" y1="10.5" x2="14" y2="14" />
@@ -57,7 +57,7 @@ function ThemeToggle({ className = '' }) {
     <button
       onClick={toggle}
       aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-      className={`p-1.5 rounded-md text-fg-subtle hover:text-fg transition-colors duration-150 ${className}`}
+      className={`press hit w-9 h-9 flex items-center justify-center rounded-full text-fg-muted hover:text-fg hover:bg-surface-2 transition-colors duration-150 ${className}`}
     >
       {isDark ? <SunIcon /> : <MoonIcon />}
     </button>
@@ -137,7 +137,7 @@ export default function Navbar() {
             <Button variant="secondary" size="sm">Source ↗</Button>
           </a>
           <button
-            className="md:hidden p-1.5 -mr-1 rounded-md text-fg-muted hover:text-fg hover:bg-surface-2 transition-colors"
+            className="md:hidden press w-9 h-9 -mr-1.5 flex items-center justify-center rounded-full text-fg-muted hover:text-fg hover:bg-surface-2 transition-colors"
             onClick={() => setOpen(!open)}
             aria-label="Toggle menu"
             aria-expanded={open}
